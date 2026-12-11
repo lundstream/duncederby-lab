@@ -94,6 +94,24 @@ no horizontal overflow on any screen; every pixel of every canvas is a Chalkboar
 at whole device pixels; no cookie, nothing in browser storage but the one id; no requests to
 other hosts; no console errors.
 
+### The deployed site
+
+The Git-based Portainer stack `duncederby-lab` was created from `main` with polling every 5
+minutes; the server built the image (unit tests included) and the container became healthy.
+Opened through the stack's host port from this machine, in headless Edge at 360 x 800 and
+1366 x 768:
+
+- `/healthz` answers `ok`;
+- a normal visitor sees "Opens soon." (the start date is the day after deployment);
+- through the admin day override, the practice puzzle was played to the end (two cards asked,
+  a theory typed, three predictions, "The rule: striped.", "Solved", "Called it after 2 cards");
+- no requests to other hosts, no console errors;
+- the statistics API answers with the stack's admin token and refuses a wrong one (401).
+
+The two "Opens soon." visits are in the real log as two players seen before day 1; the
+statistics count them only in the line "Seen only outside the test days". The practice puzzle
+went to the test partition.
+
 Earlier during development the same screens were checked by eye at 360 x 800 and 1366 x 768
 (`.verify/walk-*`, `vote-*`, `home-*`, `stats-*`), including the verdict reveal with normal
 motion.
@@ -114,8 +132,8 @@ motion.
 - **Whether players understand the copy.** That is what the test is for.
 - **HTTPS and the domain.** The container serves plain HTTP; a reverse proxy, if any, was not
   part of this work. Behind one, the security headers still apply.
-- **The deployed site** is verified separately in item 10 of `plan.md` (practice puzzle played
-  through the server's port).
+- **The polling redeploy.** The stack was created and deployed from Git; a redeploy triggered by
+  a later push was not watched to completion in this session.
 
 ## How to run the checks
 

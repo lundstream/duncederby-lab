@@ -281,3 +281,22 @@ entry point, `index.ts`, and no routes of its own.
   with reduced motion (fast, and covers the reduced-motion path).**
 - **The Judge is drawn at 3x from 720 px wide.** At 2x he looked small next to the cards on a
   desktop screen.
+
+## Deployment
+
+- **Deployed as a Git-based Portainer stack, `duncederby-lab`, from `main` with polling every
+  5 minutes and `pull_policy: build`.** Same pattern as the landing page, which already works on
+  the same server.
+- **The host port was chosen at deploy time as the first port from 8091 that no container
+  publishes, no stack variable names, and nothing on the host answers.** It is a stack variable
+  on the server and is not recorded in the repository.
+- **The admin token was generated locally (24 random bytes, base64url) and sent only to the
+  Portainer API as a stack variable.** It was never printed, logged or written to a file.
+- **`LAB_START_DATE` was set to the day after deployment; `LAB_DAYS` 3 and `LAB_TIMEZONE`
+  Europe/Stockholm are set explicitly in the stack.**
+- **The Portainer API was driven from a script in a temporary folder that reads
+  `PORTAINER_URL` and `PORTAINER_TOKEN` from the environment.** Nothing about the server is in
+  the repository, the commits or these documents.
+- **The deployed site was checked through the day override (test partition)**, plus one normal
+  visit per screen size to see "Opens soon."; those two visits are in the real log as players
+  seen before day 1, which the statistics count separately.

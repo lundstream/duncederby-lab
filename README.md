@@ -87,6 +87,37 @@ The image runs the unit tests and the build before it is created. Data is kept i
 In Docker Compose, set them in a `.env` file next to `docker-compose.yml` (git-ignored) or in the
 stack's environment in Portainer.
 
+## Deploy as a Portainer stack from this repository
+
+The image is built on the server from this public repository by `docker-compose.yml`. No
+registry is needed.
+
+1. In Portainer, open the environment and go to **Stacks > Add stack**. Name it
+   `duncederby-lab`.
+2. Build method **Repository**: URL `https://github.com/lundstream/duncederby-lab`, reference
+   `refs/heads/main`, compose path `docker-compose.yml`, no authentication.
+3. **Environment variables**: `LAB_PORT` (a free host port), `LAB_START_DATE` (day 1, YYYY-MM-DD),
+   `LAB_ADMIN_TOKEN` (a long random string; generate one, keep it only here), and if needed
+   `LAB_DAYS` and `LAB_TIMEZONE`.
+4. Turn on **GitOps updates**, mechanism **Polling**, interval **5m**.
+5. **Deploy the stack.** The first build takes a few minutes (install, unit tests, client build).
+6. Check `http://<docker host>:<LAB_PORT>/healthz` answers `ok`. Before `LAB_START_DATE` the site
+   says "Opens soon."
+
+### Deployed with Portainer
+
+The lab runs as the Git-based stack `duncederby-lab` on the Portainer server: branch `main`,
+compose file `docker-compose.yml`, automatic updates by polling every 5 minutes. A push to `main`
+is built, tested and deployed without manual steps; a failing test stops the build and leaves the
+running site as it was. The host port, the start date and the admin token are stack environment
+variables on the server, never in this repository.
+
+- **Read the admin token or change the start date:** Portainer > the environment > **Stacks** >
+  `duncederby-lab`. The stack page lists the **Environment variables** (`LAB_ADMIN_TOKEN`,
+  `LAB_START_DATE`, `LAB_PORT`, ...). Edit a value there and press **Pull and redeploy** (or
+  **Update the stack**) to apply it.
+- **Statistics:** `http://<docker host>:<LAB_PORT>/stats/` and enter the token.
+
 ## Statistics
 
 Open `/stats/` and enter the admin token (or open `/stats/?admin=<token>`). The page shows, per
