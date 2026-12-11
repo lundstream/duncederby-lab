@@ -1,0 +1,76 @@
+/*
+ * The lab's own layout on top of the copied profile (base.css, ui.css). Phone first: everything
+ * fits 360 CSS px; wider screens get a centred column.
+ */
+
+.page {
+  max-width: calc(var(--u) * 360);
+  margin: 0 auto;
+  padding: calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--u) * 24);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 4);
+  margin-bottom: calc(var(--u) * 6);
+}
+
+.topbar__title {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+
+.topbar__day {
+  color: var(--c-text-muted);
+}
+
+.back {
+  appearance: none;
+  border: 0;
+  padding: calc(var(--u) * 2) 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: var(--u);
+  text-underline-offset: calc(var(--u) * 2);
+  cursor: pointer;
+}
+
+.pixel-art {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.lead {
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+.muted {
+  color: var(--c-text-muted);
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+.section-label {
+  margin: calc(var(--u) * 8) 0 calc(var(--u) * 2);
+  color: var(--c-text-muted);
+}
+
+.centre {
+  text-align: center;
+}
+
+.note {
+  margin-top: calc(var(--u) * 12);
+  color: var(--c-text-muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}

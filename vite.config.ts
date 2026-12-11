@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { profilePlugin } from './src/profile/vite/profile-plugin.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 // The dev server forwards API calls to the Fastify server started by `npm run dev`.
 const apiTarget = `http://127.0.0.1:${process.env.PORT ?? '8091'}`
 
 export default defineConfig({
-  plugins: [],
+  plugins: [profilePlugin()],
   server: {
     host: true,
     port: 5173,
