@@ -37,6 +37,14 @@ token. Everything it does goes to the test partition:
 LAB_ADMIN_TOKEN=<the server's token> npm run verify:browser -- http://localhost:8091
 ```
 
+A shorter check plays three runs of The Judge's Rule, each with a fresh anonymous id, and confirms
+that the real players' log and statistics did not change. It prints neither the address nor the
+token, so it can also check the deployed site:
+
+```sh
+LAB_ADMIN_TOKEN=<the server's token> npm run verify:judge -- http://localhost:8091
+```
+
 What was verified, and what was not, is in [docs/verification.md](docs/verification.md).
 
 ## Run locally

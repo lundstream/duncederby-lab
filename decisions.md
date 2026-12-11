@@ -364,3 +364,13 @@ the experiment; the shell did not change.
   with five or more rules left a call is close to a guess, so finer columns add nothing.
 - **Runs logged before these counts existed (only in the test partition) show "-" and are left
   out of the counts by rules left.** Nothing is recomputed from today's puzzle data, which changed.
+- **The browser steps for this experiment live in `scripts/lib/judge-steps.mjs`, shared by the
+  full browser pass and a new, shorter `npm run verify:judge`.** The short one plays the brief's
+  three runs and compares fingerprints of the real players' log and statistics before and after;
+  it takes the address from `LAB_SITE` too and prints neither address nor token, so it can check
+  the deployed site. Expected results are computed from the experiment's own modules and also
+  checked against the brief's sentences written out in the scripts.
+- **Every scripted run uses a new browser profile, so the server gives it a new anonymous id; one
+  attempt per player per day stays exactly as it was.** The scripts never reuse or forge an id.
+- **The browser pass's summary no longer records the server's address**, so running it against
+  the deployed site writes nothing about the server, not even to the git-ignored `.verify/`.

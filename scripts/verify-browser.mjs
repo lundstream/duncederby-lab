@@ -14,8 +14,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { launch, sleep } from './lib/cdp.mjs'
+import * as J from './lib/judge-steps.mjs'
 
-const { cardLabel, cardById } = await import('../experiments/judge-rule/cards.ts')
 const { DAYS, PRACTICE } = await import('../experiments/judge-rule/puzzles.server.ts')
 const { PICTURE_DAYS } = await import('../experiments/think-alike/pictures.ts')
 const { CHALKBOARD } = await import('../src/profile/palettes.ts')
@@ -116,101 +116,54 @@ async function clickHome(p, exp, kind) {
   await p.page.evaluate(`document.querySelector('.home-action[data-exp="${exp}"][data-kind="${kind}"]').click()`)
 }
 
-async function clickButton(p, text) {
-  await p.page.waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled)`)
-  await p.page.evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled).click()`)
-}
+const clickButton = (p, text) => J.clickButton(p.page, text)
 
-/** Plays the open Judge run: ask cards, call, theory, predictions; returns the result text. */
-async function judgeRun(p, puzzle, cards, right, theory, shots) {
-  for (const id of cards) {
-    const before = await p.page.evaluate('document.querySelectorAll(".judge-card").length')
-    const aria = `Ask about: ${cardLabel(cardById(id))}`
-    await p.page.waitFor(`[...document.querySelectorAll('.judge-card')].some((b) => b.getAttribute('aria-label') === ${JSON.stringify(aria)} && !b.disabled)`)
-    await p.page.evaluate(`[...document.querySelectorAll('.judge-card')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(aria)}).click()`)
-    await p.page.waitFor(`document.querySelectorAll(".judge-card").length === ${before - 1}`)
-    await sleep(100)
+/**
+ * Plays the open Judge run and checks each step: the held-back line before the first card, the
+ * pile colours, the reason question before anything is revealed (scored puzzles), the result part
+ * by part, and the brief's own sentences given in `expect`.
+ */
+async function judgeRun(p, where, puzzle, run, expect = []) {
+  await J.heldLineCheck(p.page, check, where)
+  await J.askCards(p.page, run.cards)
+  await J.pileColorCheck(p.page, check, where)
+  if (run.shots) await shot(p, `${run.shots}-1-asked`)
+  await J.callAndPredict(p.page, run)
+  if (!run.practice) {
+    await J.reasonScreenCheck(p.page, check, where)
+    if (run.shots) await shot(p, `${run.shots}-2-reason`)
+    await clickButton(p, run.reason)
   }
-  if (shots) await shot(p, `${shots}-1-asked`)
-  await clickButton(p, 'Call it')
-  await p.page.waitFor('document.querySelector("#judge-theory")')
-  if (theory) {
-    await p.page.evaluate(`(() => { const t = document.querySelector('#judge-theory'); t.value = ${JSON.stringify(theory)}; t.dispatchEvent(new Event('input')) })()`)
-    await clickButton(p, 'Next')
-  } else await clickButton(p, 'Skip')
-  await p.page.waitFor('document.querySelectorAll(".judge-final").length === 3')
-  const answers = puzzle.finals.map(([, yes]) => (right ? yes : !yes))
-  for (let i = 0; i < 3; i++) await p.page.evaluate(`document.querySelectorAll('.judge-final')[${i}].querySelector('${answers[i] ? '.btn--yes' : '.btn--no'}').click()`)
-  if (shots) await shot(p, `${shots}-2-predictions`)
-  await clickButton(p, 'Show the verdicts')
-  await p.page.waitFor('document.querySelector(".judge-result")', 20_000)
-  return p.page.evaluate('document.querySelector(".judge-result").textContent')
-}
-
-/** Before the first card is asked: the held-back line is under "Ask the Judge about", on the first screen. */
-async function heldLineCheck(p, where) {
-  const held = await p.page.evaluate(`(() => {
-    scrollTo(0, 0)
-    const e = document.querySelector('.judge-held'); if (!e) return null
-    const r = e.getBoundingClientRect(), s = getComputedStyle(e)
-    const heading = e.previousElementSibling?.textContent ?? ''
-    return { text: e.textContent, heading, top: Math.round(r.top), bottom: Math.round(r.bottom), shown: r.height > 0 && s.visibility === 'visible' && s.display !== 'none' && Number(s.opacity) > 0, vh: innerHeight, asked: document.querySelectorAll('.judge-pile__card').length }
-  })()`)
-  check(
-    `${where}: "Three cards are held back for the final verdicts." visible under "Ask the Judge about" before the first card`,
-    held && held.text === 'Three cards are held back for the final verdicts.' && held.heading === 'Ask the Judge about' && held.shown && held.bottom <= held.vh && held.asked === 2,
-    held ? `${held.top} to ${held.bottom} px of ${held.vh}` : 'missing',
-  )
-}
-
-/** Every small card in the YES and NO piles: striped shows yellow and no blue, plain blue and no yellow. */
-async function pileColorCheck(p, where) {
-  const yellow = CHALKBOARD.colors.primary
-  const blue = CHALKBOARD.colors.secondary
-  const cards = await p.page.evaluate(`[...document.querySelectorAll('.judge-pile__card canvas')].map((c) => {
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set()
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) seen.add('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''))
-    return { label: c.getAttribute('aria-label'), cssWidth: c.getBoundingClientRect().width, colors: [...seen] }
-  })`)
-  const wrong = cards.filter((c) => {
-    const striped = c.label.startsWith('striped')
-    return c.colors.includes(striped ? blue : yellow) || !c.colors.includes(striped ? yellow : blue)
-  })
-  check(`${where}: ${cards.length} pile cards (${cards[0]?.cssWidth} px wide): striped yellow, plain blue`, cards.length >= 2 && wrong.length === 0, wrong.map((c) => c.label).join('; '))
+  const want = J.expectedResult(puzzle, run)
+  const shown = await J.readResult(p.page)
+  J.resultChecks(check, where, shown, want)
+  if (expect.length) check(`${where}: shows ${expect.map((t) => `"${t}"`).join(', ')}`, expect.every((t) => shown.text.includes(t)), expect.filter((t) => !shown.text.includes(t)).join(' | '))
+  return want
 }
 
 async function playJudge(p, day, plan) {
   await clickHome(p, 'judge-rule', 'play')
   await p.page.waitFor('document.querySelector(".judge-bench")')
   await sleep(300)
-  await heldLineCheck(p, `day ${day} ${p.name} Judge start`)
   const practice = await p.page.evaluate('!!document.querySelector(".judge-practice")')
   check(`day ${day} ${p.name}: practice ${plan.expectPractice ? 'shown' : 'not shown'}`, practice === plan.expectPractice)
   if (plan.shots) await shot(p, `${plan.shots}-0-start`)
   if (practice) {
-    const text = await judgeRun(p, PRACTICE, ['A', 'G'], true, null, null)
-    check(`day ${day} ${p.name}: practice solved`, text.includes('Solved') && text.includes('Called it after 2 cards'), text)
+    const pr = plan.practice ?? { cards: ['A', 'G'], answers: PRACTICE.finals.map(([, yes]) => yes), expect: [] }
+    await judgeRun(p, `day ${day} ${p.name} practice`, PRACTICE, { day, practice: true, cards: pr.cards, answers: pr.answers, theory: null }, pr.expect)
     if (plan.shots) await shot(p, `${plan.shots}-practice-done`)
     if (plan.stopAfterPractice) return
-    await clickButton(p, "Start today's puzzle")
+    await clickButton(p, "Play today's puzzle")
     await p.page.waitFor('!document.querySelector(".judge-practice") && document.querySelector(".judge-card")')
-    await heldLineCheck(p, `day ${day} ${p.name} Judge puzzle after the practice`)
   }
   await screenChecks(p, `day ${day} ${p.name} Judge puzzle`)
-  const text = await judgeRun(p, DAYS[day], plan.cards, plan.right, plan.theory, plan.shots)
-  const n = plan.cards.length
-  check(
-    `day ${day} ${p.name}: result says ${plan.right ? 'Solved' : 'Not solved'} after ${n} cards`,
-    text.includes(plan.right ? 'Solved' : 'Not solved') && text.includes(`Called it after ${n} ${n === 1 ? 'card' : 'cards'}`),
-    text.replace(/\s+/g, ' '),
-  )
-  await clickButton(p, plan.reason)
-  await p.page.waitFor('document.querySelector(".share__line")')
-  const line = await p.page.evaluate('document.querySelector(".share__line").textContent')
-  const expected = plan.right ? `The Judge's Rule, day ${day}: called it after ${n} ${n === 1 ? 'card' : 'cards'}.` : `The Judge's Rule, day ${day}: wrong call after ${n} ${n === 1 ? 'card' : 'cards'}.`
-  check(`day ${day} ${p.name}: share line`, line === expected, line)
+  const puzzle = DAYS[day]
+  const right = puzzle.finals.map(([, yes]) => yes)
+  const run = { day, practice: false, cards: plan.cards, answers: plan.right ? right : right.map((y) => !y), theory: plan.theory, reason: plan.reason, shots: plan.shots }
+  const want = await judgeRun(p, `day ${day} ${p.name}`, puzzle, run, plan.expect)
   await clickButton(p, 'Copy result')
   await p.page.waitFor('document.querySelector(".share__status").textContent.length > 0')
+  if (plan.useful) await J.usefulCheck(p.page, check, `day ${day} ${p.name}`, want.useful)
   if (plan.shots) await shot(p, `${plan.shots}-3-result`)
   await screenChecks(p, `day ${day} ${p.name} Judge result`)
 }
@@ -276,13 +229,33 @@ for (const vp of VIEWPORTS) {
     }
     await shot(p1, 'day1-p1-home')
     await screenChecks(p1, 'day 1 home')
-    await playJudge(p1, 1, { expectPractice: true, cards: ['K', 'F'], right: true, theory: 'exactly two dots', reason: 'I was sure', shots: 'day1-p1-judge' })
+    // p1: several rules still fit after K and F, a theory with markup in it, the useful card.
+    await playJudge(p1, 1, {
+      expectPractice: true,
+      cards: ['K', 'F'],
+      right: true,
+      theory: 'exactly <b>two</b> dots',
+      reason: 'I was sure',
+      useful: true,
+      expect: ['3 of 3 correct.', 'You said: exactly <b>two</b> dots', '4 rules still fit.', 'The Judge lets that one stand.', "The Judge's Rule, day 1: 3 of 3 after 2 cards."],
+      shots: 'day1-p1-judge',
+    })
     await readHome(p1, 1)
     await vote(p1, 1, 'mug', 'day1-p1-vote')
     await readHome(p2, 1)
     await vote(p2, 1, 'mug', null)
     await readHome(p3, 1)
-    await playJudge(p3, 1, { expectPractice: true, stopAfterPractice: true })
+    // p3: the practice to a wrong call, then leaves.
+    await playJudge(p3, 1, {
+      expectPractice: true,
+      stopAfterPractice: true,
+      practice: {
+        cards: ['A', 'G', 'C'],
+        answers: [false, true, false],
+        expect: ['2 of 3 correct.', 'You said NO to the striped triangle with one dot. The Judge said YES.', 'The rule: striped.', '2 rules still fit.'],
+      },
+      shots: 'day1-p3-judge',
+    })
     await readHome(p3, 1)
     await vote(p3, 1, 'lamp', null)
     const states1 = {}
@@ -301,7 +274,17 @@ for (const vp of VIEWPORTS) {
     await shot(p1, 'day2-p1-home')
     await openTally(p1, 2, expectTally(baseline, 1, ['mug', 'mug', 'lamp'], 'mug'), 'You thought like everyone else.', 'day2-p1')
     await readHome(p1, 2)
-    await playJudge(p1, 2, { expectPractice: false, cards: ['L'], right: false, theory: null, reason: 'I guessed', shots: 'day2-p1-judge' })
+    // p1: every prediction wrong, the reason skipped, the useful card.
+    await playJudge(p1, 2, {
+      expectPractice: false,
+      cards: ['L'],
+      right: false,
+      theory: null,
+      reason: 'See result',
+      useful: true,
+      expect: ['0 of 3 correct.', '2 rules still fit.', 'The Judge is not impressed.', "The Judge's Rule, day 2: 0 of 3 after 1 card."],
+      shots: 'day2-p1-judge',
+    })
     await readHome(p1, 2)
     await vote(p1, 2, 'kettle', 'day2-p1-vote')
     await readHome(p2, 2)
@@ -309,7 +292,16 @@ for (const vp of VIEWPORTS) {
     await readHome(p3, 2)
     await openTally(p3, 2, expectTally(baseline, 1, ['mug', 'mug', 'lamp'], 'lamp'), 'You did not think like everyone else.', 'day2-p3')
     await readHome(p3, 2)
-    await playJudge(p3, 2, { expectPractice: false, cards: ['B', 'D', 'I', 'L'], right: true, theory: 'striped squares', reason: 'I had two theories and picked one', shots: null })
+    // p3: only one rule left, so no useful card.
+    await playJudge(p3, 2, {
+      expectPractice: false,
+      cards: ['B', 'D', 'I', 'L'],
+      right: true,
+      theory: 'striped squares',
+      reason: 'I had two theories and picked one',
+      expect: ['You called after 4 cards. Only one rule still fit.', 'The Judge raises an eyebrow.'],
+      shots: null,
+    })
     await readHome(p3, 2)
     await vote(p3, 2, 'pan', null)
     h = await readHome(p1, 2)
@@ -319,7 +311,15 @@ for (const vp of VIEWPORTS) {
     await readHome(p1, 3)
     await vote(p1, 3, 'cat', null)
     await readHome(p1, 3)
-    await playJudge(p1, 3, { expectPractice: false, cards: ['A', 'C', 'H'], right: true, theory: 'triangles', reason: 'I was sure', shots: 'day3-p1-judge' })
+    await playJudge(p1, 3, {
+      expectPractice: false,
+      cards: ['A', 'C', 'H'],
+      right: true,
+      theory: 'triangles',
+      reason: 'I guessed',
+      expect: ['Only one rule still fit.', 'The Judge raises an eyebrow.'],
+      shots: 'day3-p1-judge',
+    })
     await readHome(p2, 3)
     await shot(p2, 'day3-p2-home')
     await readHome(p3, 3)
@@ -370,6 +370,6 @@ for (const vp of VIEWPORTS) {
 }
 
 const failed = results.filter((r) => !r.ok)
-fs.writeFileSync(path.join(outRoot, 'summary.json'), JSON.stringify({ base: origin, at: new Date().toISOString(), passed: results.length - failed.length, failed: failed.length, results }, null, 2))
+fs.writeFileSync(path.join(outRoot, 'summary.json'), JSON.stringify({ at: new Date().toISOString(), passed: results.length - failed.length, failed: failed.length, results }, null, 2))
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`)
 process.exit(failed.length ? 1 : 0)

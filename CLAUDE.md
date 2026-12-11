@@ -49,6 +49,7 @@ never impressed.
 | `npm run new-experiment <id>` | Scaffold a working minimal experiment in `experiments/<id>/`. |
 | `npm run test:scaffold` | Scaffolds an experiment into a temporary copy, builds, serves and checks it. |
 | `LAB_ADMIN_TOKEN=<server token> npm run verify:browser -- <url>` | Headless Edge/Chrome pass through the day override (test partition): three players, days 0 to 4, 360 x 800 and 1366 x 768. Screenshots in `.verify/browser/`. |
+| `LAB_ADMIN_TOKEN=<server token> npm run verify:judge -- <url>` | The Judge's Rule: three runs with fresh ids at both sizes (test partition), and a check that the real players' data did not change. Prints no address or token. |
 | `docker compose up -d --build` | Production image on http://localhost:8091 (`LAB_PORT` to change). |
 
 ## Where things live

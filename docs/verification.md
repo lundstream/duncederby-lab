@@ -4,7 +4,49 @@ What was checked before the first deployment, how, and what could not be checked
 2026-12-11 (the day before the test starts). Screenshots and the JSON summary of the browser
 pass are in `.verify/` (git-ignored); rerun the commands below to make them again.
 
-## Verified
+## The Judge's Rule, changes before the first player
+
+A second release on 2026-12-11 changed The Judge's Rule only (puzzle data, card colours, the
+held-back line, the reason question before the reveal, the result, the useful card, the practice
+result, logging, statistics). The shell did not change. What was checked for it:
+
+- **Unit tests: 399 in 20 files, all passing.** New: the puzzle data is exactly the brief's; the
+  existing verification tests pass for it; the shortest proofs are 1 (practice), 3, 2 and 2; no
+  two scored days share a sequence of final verdicts (NO YES NO, YES NO NO, YES NO YES); the
+  brief's cases exactly (day 1 with K, L, E: 8, 4, 2, 2 rules, "exactly two dots" and "at least
+  two dots" left, card B with NO, "A card that would have settled it"; day 3 with no cards: nine
+  rules, "A card that would have narrowed it down"; the practice with A, G, C: 5, 4, 2, 2 rules,
+  "2 of 3 correct." and "You said NO to the striped triangle with one dot. The Judge said YES.");
+  the view carries nothing derived from the answers until the reason is answered or skipped, also
+  after a reload; answers and skips logged as different events; the useful card prefers the rivals
+  that agree with the predictions (a case where that changes the card) and falls back to all of
+  them; every call logs the rules still fitting and the shortest proof, which no view contains;
+  `first-puzzle-started`; striped cards yellow, plain blue, stripes and outline kept; the
+  statistics from a fixture log, including events logged before the new fields.
+- **Lint, type check and build** pass. The built JavaScript contains no rule text, no puzzle data
+  and no analysis code; the only match for "shortestProof" is the event description in the
+  entry point, which names the log field.
+- **Docker**: the image built with the unit tests inside, the container became healthy.
+- **Browser pass against the container: 332 of 332 checks** (`npm run verify:browser`), at
+  360 x 800 and 1366 x 768. New checks: the held-back line is visible under "Ask the Judge about"
+  on the first screen before the first card (at 360 x 800 it ends 620 to 656 px down), in the
+  practice and in every puzzle; every small pile card shows striped in yellow and plain in blue;
+  at the reason question the four buttons are there and nothing is revealed (no stamps, count,
+  rule, rules still fitting, Judge's line or share line anywhere on the page); the result's parts
+  in the brief's order with the expected text; the theory shown as text (a theory with `<b>` in
+  it); the useful card's title, card, verdict and sentence; no shortest proof on any screen.
+- **The brief's three runs against the container: 121 of 121 checks** (`npm run verify:judge`):
+  the practice with A, G, C to a wrong call; day 1 with K, L, E (reason answered, the useful card
+  B); day 1 with K, L, B (reason skipped, "Only one rule still fit.", no useful card). Each run is a
+  fresh browser with a fresh anonymous id, at both sizes, through the day override; the real
+  players' log and statistics were the same before and after.
+- **The scaffold test** still passes (a new experiment needs no shell change).
+- Checked by eye in Edge at both sizes: the card colours in the piles and on the table, the
+  practice result, the reason screen, the result with and without misses, the useful card, the
+  statistics section (`.verify/flow-*`, `.verify/browser/`, `.verify/judge/`,
+  `.verify/stats-judge-*`).
+
+## Verified at the first deployment
 
 ### Unit tests: 375 tests in 20 files, all passing (`npm test`)
 
@@ -145,8 +187,11 @@ npm run build
 npm run test:scaffold
 LAB_PORT=8093 LAB_START_DATE=2026-12-12 LAB_ADMIN_TOKEN=<a long local token> docker compose -p duncederby-lab-verify up -d --build
 LAB_ADMIN_TOKEN=<the same token> npm run verify:browser -- http://localhost:8093
+LAB_ADMIN_TOKEN=<the same token> npm run verify:judge -- http://localhost:8093
 docker compose -p duncederby-lab-verify down
 ```
 
-The browser pass writes to the server's test partition only. Against a server that already has
-test-partition votes, tally counts are checked relative to those earlier votes.
+Both browser scripts write to the server's test partition only. Against a server that already
+has test-partition votes, tally counts are checked relative to those earlier votes.
+`verify:judge` also takes the address from `LAB_SITE`, and prints neither the address nor the
+token, so it can be run against the deployed site.
