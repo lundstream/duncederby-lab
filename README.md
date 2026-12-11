@@ -29,6 +29,16 @@ npm run build     # type check + client build into dist/
 npm run test:scaffold   # scaffolds two experiments in a temporary copy, builds, serves, checks in Edge/Chrome
 ```
 
+The browser pass plays three simulated players through all test days against a running server
+(for example the Docker container), through the day override, so it needs that server's admin
+token. Everything it does goes to the test partition:
+
+```sh
+LAB_ADMIN_TOKEN=<the server's token> npm run verify:browser -- http://localhost:8091
+```
+
+What was verified, and what was not, is in [docs/verification.md](docs/verification.md).
+
 ## Run locally
 
 Development, with reload on change:

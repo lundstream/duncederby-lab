@@ -106,7 +106,10 @@ Opened through the stack's host port from this machine, in headless Edge at 360 
 - through the admin day override, the practice puzzle was played to the end (two cards asked,
   a theory typed, three predictions, "The rule: striped.", "Solved", "Called it after 2 cards");
 - no requests to other hosts, no console errors;
-- the statistics API answers with the stack's admin token and refuses a wrong one (401).
+- the statistics API answers with the stack's admin token and refuses a wrong one (401);
+- polling works: a documentation commit pushed afterwards was picked up by Portainer without any
+  manual step, rebuilt and redeployed, and the container was healthy again within the polling
+  interval.
 
 The two "Opens soon." visits are in the real log as two players seen before day 1; the
 statistics count them only in the line "Seen only outside the test days". The practice puzzle
@@ -132,8 +135,6 @@ motion.
 - **Whether players understand the copy.** That is what the test is for.
 - **HTTPS and the domain.** The container serves plain HTTP; a reverse proxy, if any, was not
   part of this work. Behind one, the security headers still apply.
-- **The polling redeploy.** The stack was created and deployed from Git; a redeploy triggered by
-  a later push was not watched to completion in this session.
 
 ## How to run the checks
 

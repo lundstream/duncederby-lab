@@ -48,7 +48,7 @@ never impressed.
 | `npm start` | Production server: API and `dist/` on PORT (default 8091). |
 | `npm run new-experiment <id>` | Scaffold a working minimal experiment in `experiments/<id>/`. |
 | `npm run test:scaffold` | Scaffolds an experiment into a temporary copy, builds, serves and checks it. |
-| `npm run verify:browser -- <url>` | Headless Edge/Chrome pass: three players, three days, 360 x 800 and 1366 x 768. Screenshots in `.verify/`. |
+| `LAB_ADMIN_TOKEN=<server token> npm run verify:browser -- <url>` | Headless Edge/Chrome pass through the day override (test partition): three players, days 0 to 4, 360 x 800 and 1366 x 768. Screenshots in `.verify/browser/`. |
 | `docker compose up -d --build` | Production image on http://localhost:8091 (`LAB_PORT` to change). |
 
 ## Where things live
