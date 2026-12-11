@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { serverOnly } from './src/build/server-only.ts'
 import { profilePlugin } from './src/profile/vite/profile-plugin.ts'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -7,7 +8,7 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 const apiTarget = `http://127.0.0.1:${process.env.PORT ?? '8091'}`
 
 export default defineConfig({
-  plugins: [profilePlugin()],
+  plugins: [serverOnly(), profilePlugin()],
   server: {
     host: true,
     port: 5173,

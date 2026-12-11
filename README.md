@@ -26,6 +26,7 @@ npm install
 npm test          # unit tests
 npm run lint      # Biome lint
 npm run build     # type check + client build into dist/
+npm run test:scaffold   # scaffolds two experiments in a temporary copy, builds, serves, checks in Edge/Chrome
 ```
 
 ## Run locally

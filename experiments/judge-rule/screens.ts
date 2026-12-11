@@ -4,20 +4,13 @@
  */
 import { h, mount, reducedMotion, sleep } from '../../src/client/kit/dom.ts'
 import { judgeCanvas, pixelCanvas } from '../../src/client/kit/pixels.ts'
-import { shareBox } from '../../src/client/kit/share.ts'
+import type { PlayContext, Screens } from '../../src/shared/contract.ts'
 import { cardGrid } from './card-art.ts'
 import { type Card, cardLabel } from './cards.ts'
 import type { JudgeView, Reason, RunView } from './view.ts'
 import './style.css'
 
-export interface JudgeScreen {
-  root: HTMLElement
-  view: JudgeView
-  act(input: unknown): Promise<JudgeView>
-  home(): void
-}
-
-const EXP = 'judge-rule'
+type JudgeScreen = PlayContext<JudgeView>
 
 const REASON_TEXT: Record<Reason, string> = {
   sure: 'I was sure',
@@ -36,7 +29,7 @@ function stamp(yes: boolean, land: boolean): HTMLElement {
   return h('span', { class: `stamp ${yes ? 'stamp--yes' : 'stamp--no'}${land ? ' stamp--land' : ''}` }, h('span', { class: 'stamp__label' }, yes ? 'YES' : 'NO'))
 }
 
-export function mountJudge(screen: JudgeScreen): void {
+function mountJudge(screen: JudgeScreen): void {
   let view = screen.view
   let busy = false
   let error = ''
@@ -119,7 +112,7 @@ export function mountJudge(screen: JudgeScreen): void {
     mount(
       screen.root,
       h('div', { class: 'topbar' }, h('button', { class: 'back', type: 'button', onclick: screen.home }, 'Home'), h('span', { class: 'topbar__day' }, `Day ${view.day}`)),
-      h('h1', null, "The Judge's Rule"),
+      h('h1', null, screen.title),
       practice ? h('p', { class: 'badge badge--accent judge-practice' }, 'Practice round. It does not count.') : null,
       rulesPanel(),
       bench(r),
@@ -315,10 +308,13 @@ export function mountJudge(screen: JudgeScreen): void {
         ),
       )
     } else {
-      after.push(h('p', { class: 'muted' }, `You said: ${REASON_TEXT[view.reason]}. Thank you.`), view.share ? shareBox(EXP, view.share) : null)
+      after.push(h('p', { class: 'muted' }, `You said: ${REASON_TEXT[view.reason]}. Thank you.`), view.share ? screen.shareBox(view.share) : null)
     }
     return h('section', { class: 'judge-phase stack' }, h('h2', { class: 'lead' }, 'The verdicts'), finals, result, ...after)
   }
 
   render()
 }
+
+const screens: Screens = { play: mountJudge }
+export default screens

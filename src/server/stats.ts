@@ -12,7 +12,7 @@ import { type Cell, shortId, type StatsBlock, type StatsSection, testDays } from
 export interface StatsExperiment {
   id: string
   title: string
-  /** Label per action kind the experiment has ("Today's vote", "Yesterday's tally"). */
+  /** Label per action kind the experiment has ("Today's game", "Yesterday's scores"). */
   actions: Partial<Record<ActionKind, string>>
 }
 
@@ -34,7 +34,7 @@ export interface ShellStats {
   players: Array<{ id: string; firstListed: string | null; days: Record<number, string[]> }>
 }
 
-/** "Today's Judge puzzle" -> "Judge puzzle", "Yesterday's tally" -> "Tally": short names for tables. */
+/** "Today's word game" -> "Word game", "Yesterday's scores" -> "Scores": short names for tables. */
 export function shortLabel(label: string): string {
   const s = label.replace(/^(today's|yesterday's|the last)\s+/i, '')
   return s.charAt(0).toUpperCase() + s.slice(1)

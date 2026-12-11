@@ -1,25 +1,13 @@
 /** Think Like Everyone Else in the browser: the 3 x 3 vote and the next day's tally. */
-import { logEvent } from '../../src/client/api.ts'
 import { h, mount } from '../../src/client/kit/dom.ts'
 import { pixelCanvas } from '../../src/client/kit/pixels.ts'
+import type { PlayContext, ResultsScreenContext, Screens } from '../../src/shared/contract.ts'
 import { pictureById } from './pictures.ts'
 import type { PictureRef, TallyView, VoteView } from './view.ts'
 import './style.css'
 
-const EXP = 'think-alike'
-
-export interface VoteScreen {
-  root: HTMLElement
-  view: VoteView
-  act(input: unknown): Promise<VoteView>
-  home(): void
-}
-
-export interface TallyScreen {
-  root: HTMLElement
-  view: TallyView
-  home(): void
-}
+type VoteScreen = PlayContext<VoteView>
+type TallyScreen = ResultsScreenContext<TallyView>
 
 const tileScale = () => (window.innerWidth >= 600 ? 4 : 3)
 
@@ -33,12 +21,12 @@ function topbar(label: string, home: () => void): HTMLElement {
   return h('div', { class: 'topbar' }, h('button', { class: 'back', type: 'button', onclick: home }, 'Home'), h('span', { class: 'topbar__day' }, label))
 }
 
-export function mountVote(screen: VoteScreen): void {
+function mountVote(screen: VoteScreen): void {
   let view = screen.view
   let selected: string | null = null
   let busy = false
   let error = ''
-  if (!view.pick) void logEvent(EXP, 'vote-screen-opened')
+  if (!view.pick) screen.log('vote-screen-opened')
 
   async function confirm() {
     if (!selected || busy) return
@@ -63,7 +51,7 @@ export function mountVote(screen: VoteScreen): void {
       mount(
         screen.root,
         topbar(`Day ${view.day}`, screen.home),
-        h('h1', null, 'Think Like Everyone Else'),
+        h('h1', null, screen.title),
         h('div', { class: 'panel vote-done stack' }, h('div', { class: 'vote-done__pick' }, art(pick, 4), h('p', { class: 'lead' }, `Your vote: ${pick.label}.`)), h('p', { class: 'lead' }, 'The tally opens tomorrow.')),
       )
       return
@@ -71,7 +59,7 @@ export function mountVote(screen: VoteScreen): void {
     mount(
       screen.root,
       topbar(`Day ${view.day}`, screen.home),
-      h('h1', null, 'Think Like Everyone Else'),
+      h('h1', null, screen.title),
       h('p', { class: 'lead vote-instruction' }, 'Pick the one you think most players will pick.'),
       h(
         'div',
@@ -104,9 +92,9 @@ export function mountVote(screen: VoteScreen): void {
   render()
 }
 
-export function mountTally(screen: TallyScreen, title: string): void {
+function mountTally(screen: TallyScreen): void {
   const t = screen.view
-  void logEvent(EXP, 'tally-opened', { tallyDay: t.day })
+  screen.log('tally-opened', { tallyDay: t.day })
   const max = Math.max(1, ...t.pictures.map((p) => p.votes))
   let verdict: string
   if (t.total === 0) verdict = 'Nobody voted that day.'
@@ -116,7 +104,7 @@ export function mountTally(screen: TallyScreen, title: string): void {
   mount(
     screen.root,
     topbar(`Votes of day ${t.day}`, screen.home),
-    h('h1', null, title),
+    h('h1', null, screen.title),
     h('p', { class: 'muted' }, `Think Like Everyone Else, day ${t.day}. ${t.total} ${t.total === 1 ? 'vote' : 'votes'}.`),
     h('p', { class: 'lead tally-verdict' }, verdict),
     h(
@@ -149,3 +137,6 @@ export function mountTally(screen: TallyScreen, title: string): void {
     ),
   )
 }
+
+const screens: Screens = { play: mountVote, results: mountTally }
+export default screens

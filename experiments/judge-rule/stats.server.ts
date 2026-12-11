@@ -138,3 +138,5 @@ export function judgeStats(events: readonly LogEvent[], days: number): StatsBloc
   ]
   return blocks
 }
+
+export default judgeStats

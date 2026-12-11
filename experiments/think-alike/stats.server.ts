@@ -42,3 +42,5 @@ export function voteStats(events: readonly LogEvent[], days: number): StatsBlock
     },
   ]
 }
+
+export default voteStats

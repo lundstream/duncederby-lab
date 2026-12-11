@@ -62,8 +62,8 @@ describe('ids', () => {
   })
 
   it('rotate two items by the parity of the id', () => {
-    expect(rotationFor('0'.repeat(31) + 'a', 2)).toBe(0)
-    expect(rotationFor('0'.repeat(31) + 'b', 2)).toBe(1)
+    expect(rotationFor(`${'0'.repeat(31)}a`, 2)).toBe(0)
+    expect(rotationFor(`${'0'.repeat(31)}b`, 2)).toBe(1)
     expect(rotate(['x', 'y'], 1)).toEqual(['y', 'x'])
     expect(rotate(['x', 'y', 'z'], 4)).toEqual(['y', 'z', 'x'])
   })

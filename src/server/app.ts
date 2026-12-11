@@ -17,8 +17,10 @@ import { overriddenDay, testDay, type TestDay } from '../shared/day.ts'
 import { type LogEvent, SHELL_EVENTS } from '../shared/log.ts'
 import { HttpError, type Logger } from './attempts.ts'
 import type { LabConfig } from './config.ts'
+import type { ExperimentDefinition } from '../shared/contract.ts'
 import { experimentOrder, type HomeEntry, homeView } from './home.ts'
 import { buildReport, type StatsEntry } from './report.ts'
+import { experimentRoutes } from './routes.ts'
 import { isPlayerId, newPlayerId } from './ids.ts'
 import { cleanEventData, RateLimiter } from './limits.ts'
 import type { Partition, Store } from './store.ts'
@@ -30,14 +32,31 @@ export interface AppDeps {
   now?: () => Date
   /** The built client (dist/). Served when it exists. */
   clientDir?: string | null
-  /** Extra routes registered with the shell's helpers. */
-  routes?: Array<(app: FastifyInstance, shell: ShellHelpers) => void>
-  /** The experiments as the home screen lists them. */
-  home?: HomeEntry[]
-  /** The experiments as the statistics page shows them. */
-  stats?: StatsEntry[]
-  /** Event types each experiment's screens may send from the browser (share-copied is always allowed). */
-  clientEvents?: Record<string, readonly string[]>
+  /** The experiments, as loaded from experiments/ (see experiments.ts). */
+  experiments?: readonly ExperimentDefinition[]
+}
+
+/** What the home screen needs from each experiment's definition. */
+export function homeEntries(experiments: readonly ExperimentDefinition[]): HomeEntry[] {
+  return experiments.map((x) => ({
+    id: x.id,
+    playLabel: x.labels.play,
+    states: x.labels.states,
+    results: x.verdict === 'next-day' ? { label: x.labels.results ?? '', lastLabel: x.labels.lastResults ?? '' } : undefined,
+  }))
+}
+
+/** What the statistics page needs from each experiment's definition. */
+export function statsEntries(experiments: readonly ExperimentDefinition[]): StatsEntry[] {
+  return experiments.map((x) => ({
+    id: x.id,
+    title: x.title,
+    question: x.question,
+    stopCriterion: x.stopCriterion,
+    actions: x.verdict === 'next-day' ? { play: x.labels.play, results: x.labels.results } : { play: x.labels.play },
+    events: x.events,
+    compute: (events, days) => x.stats(events, days),
+  }))
 }
 
 export interface RequestContext {
@@ -87,6 +106,9 @@ const CSP = [
 export function buildApp(deps: AppDeps): FastifyInstance {
   const { config, store } = deps
   const now = deps.now ?? (() => new Date())
+  const experiments = deps.experiments ?? []
+  const home = homeEntries(experiments)
+  const stats = statsEntries(experiments)
   // No request logging: Fastify's default would write addresses and user agents to the console.
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024, trustProxy: false })
 
@@ -172,7 +194,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
     const log = logger({ ...ctx, player: id })
     const order = experimentOrder(
-      (deps.home ?? []).map((e) => e.id),
+      home.map((e) => e.id),
       id,
     )
     log(null, first ? SHELL_EVENTS.firstVisit : SHELL_EVENTS.visit, { order })
@@ -182,7 +204,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   /** The home screen: today's actions and yesterday's results, each with its state. */
   app.post('/api/home', async (req) => {
     const ctx = playerContext(req)
-    return homeView(deps.home ?? [], ctx.partition, ctx.player, ctx.today, config.days)
+    return homeView(home, ctx.partition, ctx.player, ctx.today, config.days)
   })
 
   const requireAdmin = (req: FastifyRequest) => {
@@ -196,7 +218,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   /** The statistics, computed from the log of one partition. Admin token required. */
   app.get('/api/admin/stats', async (req) => {
     const partition = requireAdmin(req)
-    return buildReport(partition.events(), partition.name, config, testDay(now(), config).day, deps.stats ?? [], now())
+    return buildReport(partition.events(), partition.name, config, testDay(now(), config).day, stats, now())
   })
 
   /** The raw log of one partition, as a download. Admin token required. */
@@ -210,16 +232,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.post('/api/event', async (req) => {
     const ctx = playerContext(req)
     const body = (req.body ?? {}) as { exp?: unknown; type?: unknown; data?: unknown }
-    const exp = typeof body.exp === 'string' ? body.exp : ''
-    const allowed = deps.clientEvents?.[exp]
-    if (!allowed) throw new HttpError(400, 'Unknown experiment.')
+    const x = experiments.find((e) => e.id === body.exp)
+    if (!x) throw new HttpError(400, 'Unknown experiment.')
     const type = typeof body.type === 'string' ? body.type : ''
-    if (type !== SHELL_EVENTS.shareCopied && !allowed.includes(type)) throw new HttpError(400, 'Unknown event.')
-    logger(ctx)(exp, type, body.data as Record<string, unknown> | undefined)
+    if (type !== SHELL_EVENTS.shareCopied && x.events[type]?.from !== 'client') throw new HttpError(400, 'Unknown event.')
+    logger(ctx)(x.id, type, body.data as Record<string, unknown> | undefined)
     return { ok: true }
   })
 
-  for (const register of deps.routes ?? []) register(app, shell)
+  experimentRoutes(app, shell, experiments)
 
   if (deps.clientDir && existsSync(deps.clientDir)) {
     app.register(fastifyStatic, { root: deps.clientDir, index: ['index.html'], wildcard: true })

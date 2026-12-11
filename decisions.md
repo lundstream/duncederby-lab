@@ -183,3 +183,81 @@ added to their area.
 - **Tally openings are counted from the shell's server-side "opened" events, not from the
   screen's own "tally-opened" event.** Both are logged; the server's cannot be lost to a closed
   tab.
+
+## The experiment contract (item 8)
+
+What the two experiments had in common after items 4 to 7, and therefore moved into the shell:
+the open, act and results routes (identical apart from names), the attempt handling around them,
+the "opened" logging, the client wiring (load the screens, open, act, mount), the home screen
+entries, the statistics entries and the list of client events. Each experiment now has one
+entry point, `index.ts`, and no routes of its own.
+
+- **The shell finds experiments itself: the server reads `experiments/*/index.ts` at start, the
+  browser build uses `import.meta.glob`.** Nothing in `src/` lists them. Folders starting with
+  `_` or `.` are skipped.
+- **One entry point declares everything, and server-only parts are `*.server.ts` files imported
+  by their default export; the browser build replaces those files with `null`.** This keeps one
+  readable declaration per experiment without shipping rules or answers to the browser. A test
+  builds the client and checks that no `*.server.ts` module is in it.
+- **Screens are loaded lazily (`screens: () => import('./screens.ts')`).** The server can import
+  the entry point without touching DOM code or CSS, and players download a game's code only when
+  they open it.
+- **Server logic is four functions plus `results` for next-day experiments: `start`, `action`
+  (returns the new state and whether the attempt is finished), `finish` (the result), `view`.**
+  The shell stores the state, so the logic stays pure and testable.
+- **The shell gives server logic the player's earlier attempts (`ctx.previous`).** That is all the
+  practice round needed; the shell knows nothing about practice.
+- **Content per day is a record keyed by day, checked at start against `LAB_DAYS`.** A missing
+  day stops the server with a message instead of failing for a player.
+- **Events are declared with who logs them and what they mean.** The server refuses undeclared
+  client events; undeclared server events are written with a warning (a mistake in logging must
+  not break a game). The statistics page lists each experiment's events.
+- **`PlayerError` is how logic refuses an action (HTTP 400 with the message).**
+- **The share box became part of the play context (`ctx.shareBox(line)`), and client logging
+  `ctx.log(...)`.** Screens no longer need to know their own id.
+- **`src/server/testing.ts` (`testLab`) lets an experiment test itself through the real shell.**
+  The scaffolded experiment's tests use it.
+- **`src/boundary.test.ts` reads every experiment's id, title and labels from its entry point and
+  fails if any shell file contains one, if an experiment imports outside its folder and `src/`,
+  or if the shell imports an experiment file directly.** The test itself names no experiment.
+  Shell tests use fake experiments (`src/server/fixtures/fake.ts`).
+- **`npm run new-experiment <id>` writes a minimal "pick one of two" experiment from
+  `scripts/experiment-template/` (with `--next-day`, a results page too).** Small enough to read
+  in a few minutes, and it uses every part of the contract.
+- **The scaffold test (`npm run test:scaffold`) copies the repository to a temporary folder,
+  links `node_modules`, scaffolds one immediate and one next-day experiment, checks that no other
+  file changed, builds, runs the whole unit suite there, starts the server and checks the home
+  screen and the statistics through the API and in headless Edge.** It is separate from
+  `npm test` because it needs a browser and takes about a minute; the Docker build runs
+  `npm test` only.
+
+### Not generalised, and why
+
+- **Practice rounds, reveals, piles, stamps beside the Judge.** They belong to one game. The
+  shell offers what they needed (earlier attempts, the state, CSS stamps), not the features.
+- **One attempt per player per experiment per day, no rounds.** Several steps in a day live in
+  the one attempt's state, as the practice does. A second kind of attempt would complicate every
+  statistic for one experiment.
+- **Two verdict timings only, immediate and next day.** "After three days" or "when everyone has
+  voted" has no experiment yet.
+- **Results are only ever the previous day's (the last day's after the test).** No archive of
+  older days: the test is about what players do today, and a browsable history is a product
+  feature.
+- **The share line's text.** The shell copies and logs it; only the experiment can know what
+  would give its answer away, so each experiment tests its own lines.
+- **Statistics are blocks of text and tables, computed by each experiment from its events.** No
+  generic charts, no generic "rate" or "funnel" model: the two sections share almost nothing
+  beyond small helpers (`median`, `share`, `formatMs`), which are in `src/shared/stats.ts`.
+- **Event data is free JSON within size limits, no schema per event.** Declared names and
+  descriptions were enough to keep the log readable.
+- **Home labels and states are fixed words per experiment.** No dynamic state text ("2 cards
+  asked"): a richer home screen would start to nudge.
+- **The order of experiments on the home screen is a rotation of all of them by the id.** No
+  weights, no pinning, no per-experiment schedule.
+- **Content must exist for every test day.** No experiments that run on some days only, no
+  per-player variants or A/B splits.
+- **The picture pen and the card art stay in their experiments.** Each has one user; the shell
+  has the grid functions they are built on.
+- **The tally logic (winners, ties) stays in the vote experiment**, not a shell "poll" helper.
+- **The browser verification script plays the two real experiments by name.** It is verification
+  tooling outside the shell; new experiments are covered by the scaffold test instead.

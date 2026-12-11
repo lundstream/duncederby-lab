@@ -71,3 +71,5 @@ export const DAYS: Readonly<Record<number, Puzzle>> = {
     ],
   },
 }
+
+export default DAYS

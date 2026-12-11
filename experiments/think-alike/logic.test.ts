@@ -1,14 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { colorsUsed, gridToRows } from '../../src/profile/grid.ts'
-import { buildApp } from '../../src/server/app.ts'
-import { readConfig } from '../../src/server/config.ts'
-import { Store } from '../../src/server/store.ts'
-import { act, start, tally, VoteError, view } from './logic.server.ts'
+import { definitionProblems, PlayerError } from '../../src/shared/contract.ts'
+import { testLab } from '../../src/server/testing.ts'
+import vote from './index.ts'
+import { act, start, tally, view } from './logic.server.ts'
 import { PICTURE_DAYS } from './pictures.ts'
-import { voteRoutes } from './routes.server.ts'
+import type { TallyView, VoteView } from './view.ts'
 
 describe('the pictures', () => {
   const all = Object.values(PICTURE_DAYS).flat()
@@ -31,85 +28,81 @@ describe('the pictures', () => {
 })
 
 describe('voting', () => {
+  const ctx = (day: number) => ({ day, content: PICTURE_DAYS[day]!, log: () => {} })
+
   it('accepts one vote for a picture of the day, final once cast', () => {
     const log: string[] = []
-    const r = act(1, start(), { type: 'vote', picture: 'mug' }, (t) => log.push(t))
-    expect(r.result).toEqual({ picture: 'mug' })
+    const r = act({ ...ctx(1), log: (t: string) => log.push(t) }, start(), { type: 'vote', picture: 'mug' })
+    expect(r).toEqual({ state: { pick: 'mug' }, finish: true })
     expect(log).toEqual(['vote-cast'])
-    expect(() => act(1, r.state, { type: 'vote', picture: 'lamp' }, () => {})).toThrowError(VoteError)
-    expect(() => act(1, start(), { type: 'vote', picture: 'cat' }, () => {})).toThrowError(VoteError) // a day 3 picture
-    expect(view(1, r.state)).toMatchObject({ day: 1, pick: 'mug' })
-    expect(view(2, start()).pictures.map((p) => p.id)).toContain('kettle')
+    expect(() => act(ctx(1), r.state, { type: 'vote', picture: 'lamp' })).toThrowError(PlayerError)
+    expect(() => act(ctx(1), start(), { type: 'vote', picture: 'cat' })).toThrowError(PlayerError) // a day 3 picture
+    expect(view(ctx(1), r.state)).toMatchObject({ day: 1, pick: 'mug' })
+    expect(view(ctx(2), start()).pictures.map((p) => p.id)).toContain('kettle')
   })
 })
 
 describe('tally', () => {
-  const votes = (pairs: Array<[string, string]>) => pairs.map(([player, picture]) => ({ player, picture }))
+  const t = (day: number, votes: Array<[string, string]>, player: string) =>
+    tally({ day, content: PICTURE_DAYS[day]!, player, attempts: votes.map(([p, picture]) => ({ player: p, state: { pick: picture }, result: { picture } })) })
 
   it('counts votes, marks the winner and the player own pick', () => {
-    const t = tally(1, votes([['a', 'mug'], ['b', 'mug'], ['c', 'lamp']]), 'c')
-    expect(t.total).toBe(3)
-    expect(t.winners).toEqual(['mug'])
-    expect(t.own).toBe('lamp')
-    expect(t.pictures.find((p) => p.id === 'mug')?.votes).toBe(2)
-    expect(t.pictures).toHaveLength(9)
+    const r = t(1, [['a', 'mug'], ['b', 'mug'], ['c', 'lamp']], 'c')
+    expect([r.total, r.winners, r.own]).toEqual([3, ['mug'], 'lamp'])
+    expect(r.pictures.find((p) => p.id === 'mug')?.votes).toBe(2)
+    expect(r.pictures).toHaveLength(9)
   })
 
   it('lets ties share the win', () => {
-    expect(tally(1, votes([['a', 'mug'], ['b', 'lamp']]), 'b').winners.sort()).toEqual(['lamp', 'mug'])
+    expect(t(1, [['a', 'mug'], ['b', 'lamp']], 'b').winners.sort()).toEqual(['lamp', 'mug'])
   })
 
   it('works for a player who did not vote and for a day nobody voted', () => {
-    expect(tally(2, votes([['a', 'pan']]), 'z').own).toBeNull()
-    expect(tally(3, [], null)).toMatchObject({ total: 0, winners: [], own: null })
+    expect(t(2, [['a', 'pan']], 'z').own).toBeNull()
+    expect(t(3, [], 'z')).toMatchObject({ total: 0, winners: [], own: null })
   })
 })
 
-describe('routes: hidden collection, next-day tally', () => {
-  const dirs: string[] = []
+describe('through the shell: hidden collection, next-day tally', () => {
+  const labs: Array<ReturnType<typeof testLab>> = []
   afterEach(() => {
-    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+    for (const l of labs.splice(0)) l.cleanup()
   })
-
-  function setup() {
-    const dataDir = mkdtempSync(join(tmpdir(), 'lab-vote-'))
-    dirs.push(dataDir)
-    let now = new Date('2026-12-12T09:00:00Z')
-    const app = buildApp({ config: readConfig({ LAB_START_DATE: '2026-12-12', LAB_DATA_DIR: dataDir }), store: new Store(dataDir), now: () => now, routes: [voteRoutes] })
-    const as = (player: string) => async (url: string, input?: unknown) => {
-      const r = await app.inject({ method: 'POST', url, payload: { input }, headers: { 'x-lab-player': player.repeat(32) } })
-      return { status: r.statusCode, body: r.json() }
-    }
-    return { as, setNow: (iso: string) => (now = new Date(iso)) }
+  const lab = () => {
+    const l = testLab([vote])
+    labs.push(l)
+    return l
   }
 
+  it('is a complete definition', () => {
+    expect(definitionProblems(vote, 'think-alike', 3)).toEqual([])
+  })
+
   it('hides the votes on the day and shows the tally the next day, also to non-voters', async () => {
-    const { as, setNow } = setup()
-    const [a, b, c] = [as('a'), as('b'), as('c')]
+    const l = lab()
+    const [a, b, c] = [l.player('a'), l.player('b'), l.player('c')]
     for (const [p, pic] of [[a, 'mug'], [b, 'mug'], [c, 'lamp']] as const) {
-      await p('/api/think-alike/open')
-      const r = await p('/api/think-alike/act', { type: 'vote', picture: pic })
+      await p.open('think-alike')
+      const r = await p.act<VoteView>('think-alike', { type: 'vote', picture: pic })
       expect(r.body.view.pick).toBe(pic)
       expect(JSON.stringify(r.body)).not.toMatch(/votes|total|winners/)
     }
-    expect((await a('/api/think-alike/act', { type: 'vote', picture: 'lamp' })).status).toBe(409)
-    expect((await a('/api/think-alike/results')).status).toBe(404) // no tally on day 1
-    setNow('2026-12-13T09:00:00Z')
-    const t = (await as('d')('/api/think-alike/results')).body.view
-    expect(t).toMatchObject({ day: 1, total: 3, winners: ['mug'], own: null })
-    expect((await c('/api/think-alike/results')).body.view.own).toBe('lamp')
-    // Day 2 votes stay hidden while it is day 2.
-    await b('/api/think-alike/open')
-    await b('/api/think-alike/act', { type: 'vote', picture: 'pan' })
-    expect((await b('/api/think-alike/results')).body.view.day).toBe(1)
+    expect((await a.act('think-alike', { type: 'vote', picture: 'lamp' })).body.error).toBe('Your vote is final.')
+    expect((await a.results('think-alike')).status).toBe(404) // no tally on day 1
+    l.setNow('2026-12-13T09:00:00Z')
+    expect((await l.player('d').results<TallyView>('think-alike')).body.view).toMatchObject({ day: 1, total: 3, winners: ['mug'], own: null })
+    expect((await c.results<TallyView>('think-alike')).body.view.own).toBe('lamp')
+    await b.open('think-alike')
+    await b.act('think-alike', { type: 'vote', picture: 'pan' })
+    expect((await b.results<TallyView>('think-alike')).body.view.day).toBe(1) // day 2 stays hidden on day 2
   })
 
   it('keeps the last tally after the test', async () => {
-    const { as, setNow } = setup()
-    setNow('2026-12-14T09:00:00Z') // day 3
-    await as('a')('/api/think-alike/open')
-    await as('a')('/api/think-alike/act', { type: 'vote', picture: 'owl' })
-    setNow('2026-12-20T09:00:00Z') // long after the test
-    expect((await as('b')('/api/think-alike/results')).body.view).toMatchObject({ day: 3, winners: ['owl'] })
+    const l = lab()
+    l.setNow('2026-12-14T09:00:00Z') // day 3
+    await l.player('a').open('think-alike')
+    await l.player('a').act('think-alike', { type: 'vote', picture: 'owl' })
+    l.setNow('2026-12-20T09:00:00Z')
+    expect((await l.player('b').results<TallyView>('think-alike')).body.view).toMatchObject({ day: 3, winners: ['owl'] })
   })
 })

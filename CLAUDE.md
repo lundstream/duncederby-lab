@@ -55,12 +55,16 @@ never impressed.
 
 | Path | Contents |
 |------|----------|
+| `src/shared/contract.ts` | **The experiment contract**: `defineExperiment`, server logic and screen contexts, definition checks. |
 | `src/profile/` | Graphic profile copied from the landing page (Chalkboard, Jersey 10, pixel grids, UI CSS, build-time sprite conversion). |
-| `src/shared/` | Code used by both sides: the experiment contract, test-day logic, ids. |
-| `src/server/` | Fastify server: config, storage, routes, experiment loading, statistics. |
-| `src/client/` | Player app (home, play and results pages) and the toolkit experiments build screens with. |
-| `src/stats/` | The statistics page (separate entry, admin token). |
-| `experiments/<id>/` | One folder per experiment, entry point `index.ts`. |
+| `src/shared/` | Code used by both sides: contract, test days, log format, home view, statistics blocks. |
+| `src/server/` | Fastify server: config, storage, attempts, experiment discovery and routes, home, statistics, `testing.ts` (`testLab`). |
+| `src/client/` | Player app (home, play and results pages, discovery by glob) and the kit experiments build screens with (`kit/`). |
+| `src/stats/` | The statistics page (separate entry `/stats/`, admin token). |
+| `src/build/` | The Vite plugin that keeps `*.server.ts` files out of the browser. |
+| `src/boundary.test.ts` | Fails if the shell names an experiment or experiments import each other. |
+| `experiments/<id>/` | One folder per experiment, entry point `index.ts`; guide in `docs/adding-an-experiment.md`. |
+| `scripts/experiment-template/` | What `npm run new-experiment` copies. |
 | `assets/sprites/` | Finished sprites (PNG), converted to palette-role grids at build time. |
 | `scripts/` | Dev runner, scaffolder, browser verification, CDP driver. |
 | `docs/` | Graphic profile, adding an experiment, verification record. |

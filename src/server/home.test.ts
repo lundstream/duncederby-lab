@@ -5,12 +5,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { HomeView } from '../shared/home.ts'
 import { buildApp } from './app.ts'
 import { readConfig } from './config.ts'
-import { experimentOrder, type HomeEntry } from './home.ts'
+import { fakeExperiment } from './fixtures/fake.ts'
+import { experimentOrder } from './home.ts'
 import { Store } from './store.ts'
 
-const ENTRIES: HomeEntry[] = [
-  { id: 'exp-b', playLabel: 'Play B', states: { none: 'B new', started: 'B going', finished: 'B done' } },
-  { id: 'exp-a', playLabel: 'Play A', states: { none: 'A new', started: 'A going', finished: 'A done' }, results: { label: "Yesterday's A", lastLabel: 'Last A' } },
+const EXPERIMENTS = [
+  fakeExperiment('exp-b', 'immediate', { play: 'Play B', states: { none: 'B new', started: 'B going', finished: 'B done' } }),
+  fakeExperiment('exp-a', 'next-day', { play: 'Play A', states: { none: 'A new', started: 'A going', finished: 'A done' }, results: "Yesterday's A", lastResults: 'Last A' }),
 ]
 const EVEN = `${'0'.repeat(31)}2`
 const ODD = `${'0'.repeat(31)}3`
@@ -25,7 +26,7 @@ function setup() {
   dirs.push(dataDir)
   let now = new Date('2026-12-12T09:00:00Z')
   const store = new Store(dataDir)
-  const app = buildApp({ config: readConfig({ LAB_START_DATE: '2026-12-12', LAB_DATA_DIR: dataDir }), store, now: () => now, home: ENTRIES })
+  const app = buildApp({ config: readConfig({ LAB_START_DATE: '2026-12-12', LAB_DATA_DIR: dataDir }), store, now: () => now, experiments: EXPERIMENTS })
   const home = async (player: string) =>
     (await app.inject({ method: 'POST', url: '/api/home', headers: { 'x-lab-player': player } })).json() as HomeView
   return { app, store, home, setNow: (iso: string) => (now = new Date(iso)) }

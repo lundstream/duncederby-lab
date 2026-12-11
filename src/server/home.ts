@@ -11,9 +11,9 @@ import type { Partition } from './store.ts'
 /** What the home screen needs to know about an experiment. */
 export interface HomeEntry {
   id: string
-  /** "Today's vote" */
+  /** "Today's game" */
   playLabel: string
-  /** State words: { none: 'Not voted', started: 'Not voted', finished: 'Voted' } */
+  /** State words: { none: 'Not yet', started: 'Opened', finished: 'Done' } */
   states: Record<AttemptState, string>
   /** Only for experiments whose verdict comes the next day. */
   results?: { label: string; lastLabel: string }

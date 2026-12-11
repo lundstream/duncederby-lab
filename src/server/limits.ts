@@ -37,7 +37,7 @@ export class RateLimiter {
   }
 }
 
-/** Longest free text a player can send (a theory in their own words, for example). */
+/** Longest free text a player can send (an answer in their own words, for example). */
 export const MAX_TEXT = 300
 /** Longest event data, serialized. */
 export const MAX_EVENT_BYTES = 4000

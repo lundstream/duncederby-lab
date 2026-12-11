@@ -3,10 +3,13 @@ import '@fontsource/jersey-10/latin-400.css'
 import '../profile/css/base.css'
 import '../profile/css/ui.css'
 import './app.css'
+import type { ExperimentDefinition } from '../shared/contract.ts'
 import type { HomeView } from '../shared/home.ts'
-import { ApiError, post, visit } from './api.ts'
+import { logEvent, post, visit } from './api.ts'
+import { EXPERIMENTS } from './experiments.ts'
 import { renderHome } from './home.ts'
 import { h, mount } from './kit/dom.ts'
+import { shareBox } from './kit/share.ts'
 
 const app = document.getElementById('app') as HTMLElement
 app.className = 'page'
@@ -14,28 +17,6 @@ let lastHome: HomeView | null = null
 
 const home = () => {
   location.hash = '#/'
-}
-
-/** The experiments' screens, loaded when first opened. */
-const SCREENS: Record<string, { play?: () => Promise<void>; results?: (title: string) => Promise<void> }> = {
-  'judge-rule': {
-    async play() {
-      const [{ mountJudge }, opened] = await Promise.all([import('../../experiments/judge-rule/screens.ts'), post<{ view: unknown }>('/api/judge-rule/open')])
-      if (!opened.view) return home()
-      mountJudge({ root: app, view: opened.view as never, act: async (input) => (await post<{ view: never }>('/api/judge-rule/act', { input })).view, home })
-    },
-  },
-  'think-alike': {
-    async play() {
-      const [{ mountVote }, opened] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/open')])
-      if (!opened.view) return home()
-      mountVote({ root: app, view: opened.view as never, act: async (input) => (await post<{ view: never }>('/api/think-alike/act', { input })).view, home })
-    },
-    async results(title) {
-      const [{ mountTally }, r] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/results')])
-      mountTally({ root: app, view: r.view as never, home }, title)
-    },
-  },
 }
 
 function showError(message: string): void {
@@ -52,18 +33,38 @@ async function showHome(): Promise<void> {
   renderHome(app, lastHome)
 }
 
+async function showPlay(x: ExperimentDefinition): Promise<void> {
+  const [screens, opened] = await Promise.all([x.screens(), post<{ day: number; view: unknown }>(`/api/exp/${x.id}/open`)])
+  if (opened.view === null) return home()
+  screens.default.play({
+    root: app,
+    day: opened.day,
+    title: x.title,
+    view: opened.view,
+    act: async (input) => (await post<{ view: unknown }>(`/api/exp/${x.id}/act`, { input })).view,
+    log: (type, data) => void logEvent(x.id, type, data),
+    shareBox: (line) => shareBox(x.id, line),
+    home,
+  })
+}
+
+async function showResults(x: ExperimentDefinition): Promise<void> {
+  const [screens, r] = await Promise.all([x.screens(), post<{ day: number; view: unknown }>(`/api/exp/${x.id}/results`)])
+  const label = lastHome?.actions.find((a) => a.kind === 'results' && a.exp === x.id)?.label ?? x.labels.results ?? "Yesterday's results"
+  if (!screens.default.results) return home()
+  screens.default.results({ root: app, day: r.day, title: label, view: r.view, log: (type, data) => void logEvent(x.id, type, data), home })
+}
+
 async function route(): Promise<void> {
-  const [kind, exp] = location.hash.replace(/^#\/?/, '').split('/')
+  const [kind, id] = location.hash.replace(/^#\/?/, '').split('/')
+  const x = id ? EXPERIMENTS.get(id) : undefined
   try {
-    const screens = exp ? SCREENS[exp] : undefined
-    if (kind === 'play' && screens?.play) await screens.play()
-    else if (kind === 'results' && screens?.results) {
-      const label = lastHome?.actions.find((a) => a.kind === 'results' && a.exp === exp)?.label ?? "Yesterday's results"
-      await screens.results(label)
-    } else await showHome()
+    if (x && kind === 'play') await showPlay(x)
+    else if (x && kind === 'results') await showResults(x)
+    else await showHome()
     window.scrollTo({ top: 0 })
   } catch (e) {
-    showError(e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong.')
+    showError(e instanceof Error ? e.message : 'Something went wrong.')
   }
 }
 
