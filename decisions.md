@@ -352,3 +352,15 @@ the experiment; the shell did not change.
 - **`call-pressed` carries `consistent` and `shortestProof`; `practice-finished`,
   `puzzle-finished` and the attempt's result carry `correct` and `consistent`.** The shortest proof
   is never in a view.
+- **Statistics: the practice is a funnel of distinct players per day (started, finished, started
+  their first scored puzzle), replacing the two event counts.** Players, not events: a player who
+  leaves the practice and comes back would otherwise count twice.
+- **"Solved" in the statistics became "3 of 3 correct"; the theory table shows the count, the
+  rules left at the call, the reason or "(skipped)" and whether the useful card was shown.**
+- **"Pressed Show a useful card" is counted against the players who were offered it** (saw the
+  result with more than one rule left), so the share means something.
+- **The reason table by rules left has fixed rows (three answers, skipped, left at the question)
+  per day and the columns 1, 2, 3, 4 and 5 or more.** Fixed rows make the days easy to compare;
+  with five or more rules left a call is close to a guess, so finer columns add nothing.
+- **Runs logged before these counts existed (only in the test partition) show "-" and are left
+  out of the counts by rules left.** Nothing is recomputed from today's puzzle data, which changed.

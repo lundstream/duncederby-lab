@@ -33,7 +33,7 @@ during the three test days.
 | 8 | Log the consistent rules and the shortest proof at every call | Done (in `call-pressed`; never in a view) |
 
 Items 4 to 8 change the same files (logic, view, screens) and went into one commit.
-| 9 | Statistics for the above | |
+| 9 | Statistics for the above | Done (fixture tests; page checked in Edge at both sizes) |
 
 ## Notes
 
