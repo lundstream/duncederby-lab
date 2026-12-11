@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { judgeRoutes } from '../../experiments/judge-rule/routes.server.ts'
+import { voteRoutes } from '../../experiments/think-alike/routes.server.ts'
 import { buildApp } from './app.ts'
 import { ConfigError, readConfig } from './config.ts'
 import { Store } from './store.ts'
@@ -26,8 +27,8 @@ async function main(): Promise<void> {
     config,
     store,
     clientDir: existsSync(clientDir) ? clientDir : null,
-    routes: [judgeRoutes],
-    clientEvents: { 'judge-rule': [] },
+    routes: [judgeRoutes, voteRoutes],
+    clientEvents: { 'judge-rule': [], 'think-alike': ['vote-screen-opened', 'tally-opened'] },
   })
 
   const close = async () => {

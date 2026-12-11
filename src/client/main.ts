@@ -26,7 +26,20 @@ function showHome(): void {
     judgeCanvas(3),
     h('p', { class: 'muted' }, info ? `Day ${info.day}` : ''),
     h('a', { class: 'card', href: '#/play/judge-rule' }, "Today's Judge puzzle"),
+    h('a', { class: 'card', href: '#/play/think-alike' }, "Today's vote"),
+    info && info.day > 1 ? h('a', { class: 'card', href: '#/results/think-alike' }, "Yesterday's tally") : null,
   )
+}
+
+async function showVote(): Promise<void> {
+  const [{ mountVote }, opened] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/open')])
+  if (!opened.view) return showHome()
+  mountVote({ root: app, view: opened.view as never, act: async (input) => (await post<{ view: never }>('/api/think-alike/act', { input })).view, home })
+}
+
+async function showTally(): Promise<void> {
+  const [{ mountTally }, r] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/results')])
+  mountTally({ root: app, view: r.view as never, home }, "Yesterday's tally")
 }
 
 async function showJudge(): Promise<void> {
@@ -47,6 +60,8 @@ async function route(): Promise<void> {
   const path = location.hash.replace(/^#\/?/, '')
   try {
     if (path === 'play/judge-rule') await showJudge()
+    else if (path === 'play/think-alike') await showVote()
+    else if (path === 'results/think-alike') await showTally()
     else showHome()
     window.scrollTo({ top: 0 })
   } catch (e) {

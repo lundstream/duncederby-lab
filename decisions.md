@@ -112,3 +112,28 @@ added to their area.
   player goes back to the start.** The day's attempt is what counts; this edge is rare at midnight.
 - **For now the experiment registers its own two routes (`/api/judge-rule/open`, `/act`)**;
   item 8 replaces them with the shell's generic routes.
+
+## Think Like Everyone Else
+
+- **The pictures are drawn in code with a small pixel pen (rectangles, ellipses, polygons, lines)
+  on a 22 x 22 body, then get an automatic one-pixel outline: 24 x 24 each.** One consistent
+  style for 27 pictures, easy to adjust; reviewed on a contact sheet (`scripts/picture-sheet.ts`).
+- **Day 1: pencil, mug, lamp, calculator, scissors, clock, plant, book, glasses. Day 2: kettle,
+  pan, spoon, fork, bowl, toaster, whisk, jar, mitt. Day 3: cat, dog, fish, bird, mouse, turtle,
+  snail, rabbit, owl.** A stapler was drawn first and replaced: at 24 pixels it read as a brick.
+  Plausible favourites: mug, pencil and plant; kettle, toaster and pan; cat, dog and owl. Animals
+  are plain side or front views (no frog, which is too close to a known meme; the bird is a robin
+  in browns, not a blue logo-like bird).
+- **Pick, then confirm ("Vote for Mug").** "Final once confirmed" needs a confirmation step; the
+  page says the vote is final before it is cast.
+- **Opening "Today's vote" creates the attempt, so "started" means "saw the grid" and "finished"
+  means "voted".** That difference is worth counting.
+- **After voting the page shows the player's own pick and "The tally opens tomorrow."** Nothing
+  about other players; a test checks the response carries no counts.
+- **The tally lists the nine pictures sorted by votes, with bars, "Top" (or "Shared top" for a
+  tie) and "Your pick".** The sentence is "You thought like everyone else." or "You did not think
+  like everyone else."; a player who did not vote gets "You did not vote that day." and a day with
+  no votes "Nobody voted that day."
+- **The tally shown is always that of the day before today, capped at the last test day.** After
+  the test the last day's tally stays visible.
+- **For now the experiment registers its own routes**; item 8 replaces them with the shell's.
