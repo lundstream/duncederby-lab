@@ -28,6 +28,15 @@ async function main(): Promise<void> {
     store,
     clientDir: existsSync(clientDir) ? clientDir : null,
     routes: [judgeRoutes, voteRoutes],
+    home: [
+      { id: 'judge-rule', playLabel: "Today's Judge puzzle", states: { none: 'Not started', started: 'In progress', finished: 'Done' } },
+      {
+        id: 'think-alike',
+        playLabel: "Today's vote",
+        states: { none: 'Not voted', started: 'Not voted', finished: 'Voted' },
+        results: { label: "Yesterday's tally", lastLabel: 'The last tally' },
+      },
+    ],
     clientEvents: { 'judge-rule': [], 'think-alike': ['vote-screen-opened', 'tally-opened'] },
   })
 

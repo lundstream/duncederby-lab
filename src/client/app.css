@@ -70,6 +70,39 @@ h2 {
   text-align: center;
 }
 
+.home-header {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 6);
+  margin-bottom: calc(var(--u) * 8);
+}
+
+.home-status {
+  margin: calc(var(--u) * 8) 0;
+}
+
+.home-intro {
+  margin-bottom: calc(var(--u) * 4);
+}
+
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+}
+
+.home-actions--results {
+  margin-top: calc(var(--u) * 10);
+}
+
+.home-action__label {
+  min-width: 0;
+}
+
+.home-action .badge {
+  flex: none;
+}
+
 .share {
   margin-top: calc(var(--u) * 6);
 }

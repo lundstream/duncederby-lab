@@ -17,6 +17,7 @@ import { overriddenDay, testDay, type TestDay } from '../shared/day.ts'
 import { type LogEvent, SHELL_EVENTS } from '../shared/log.ts'
 import { HttpError, type Logger } from './attempts.ts'
 import type { LabConfig } from './config.ts'
+import { experimentOrder, type HomeEntry, homeView } from './home.ts'
 import { isPlayerId, newPlayerId } from './ids.ts'
 import { cleanEventData, RateLimiter } from './limits.ts'
 import type { Partition, Store } from './store.ts'
@@ -30,8 +31,8 @@ export interface AppDeps {
   clientDir?: string | null
   /** Extra routes registered with the shell's helpers. */
   routes?: Array<(app: FastifyInstance, shell: ShellHelpers) => void>
-  /** What a visit event records besides the id and the day. */
-  visitData?: (id: string) => Record<string, unknown> | undefined
+  /** The experiments as the home screen lists them. */
+  home?: HomeEntry[]
   /** Event types each experiment's screens may send from the browser (share-copied is always allowed). */
   clientEvents?: Record<string, readonly string[]>
 }
@@ -167,8 +168,18 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       first = true
     }
     const log = logger({ ...ctx, player: id })
-    log(null, first ? SHELL_EVENTS.firstVisit : SHELL_EVENTS.visit, deps.visitData?.(id))
+    const order = experimentOrder(
+      (deps.home ?? []).map((e) => e.id),
+      id,
+    )
+    log(null, first ? SHELL_EVENTS.firstVisit : SHELL_EVENTS.visit, { order })
     return { id, day: ctx.today.day, phase: ctx.today.phase, days: config.days, override: ctx.override }
+  })
+
+  /** The home screen: today's actions and yesterday's results, each with its state. */
+  app.post('/api/home', async (req) => {
+    const ctx = playerContext(req)
+    return homeView(deps.home ?? [], ctx.partition, ctx.player, ctx.today, config.days)
   })
 
   /** An event sent by an experiment's screen. Only declared types are accepted. */

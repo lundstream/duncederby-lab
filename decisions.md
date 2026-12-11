@@ -137,3 +137,21 @@ added to their area.
 - **The tally shown is always that of the day before today, capped at the last test day.** After
   the test the last day's tally stays visible.
 - **For now the experiment registers its own routes**; item 8 replaces them with the shell's.
+
+## Home screen
+
+- **Today's actions come first, in the player's order of experiments; results of yesterday follow
+  in a separate group.** They are a different kind of thing (looking back, not playing).
+- **The order of experiments is the ids sorted, rotated by the id: with two experiments, by the
+  parity of the id's last hex digit.** Derived from the id, it can never change for a player, and
+  every visit event records the order shown, so order effects can be checked in the log.
+- **States in words on a badge: "Not started", "In progress", "Done"; "Not voted", "Voted";
+  "Not opened", "Opened".** A vote attempt that was opened but not voted still says "Not voted".
+- **"Opens soon." before day 1; "The test is over, thank you." after the last day, with "The last
+  tally" (the last test day's tally) still there.** No dates and no "day 2 of 3": nothing counts
+  down.
+- **One neutral line about what the actions are ("Each one can be played once a day.") and one
+  about privacy at the bottom ("An anonymous test. The lab keeps a random id for this browser and
+  what you do here. No names, no accounts.").** Honest, and no nudge.
+- **Routes in the browser are hashes (`#/play/<id>`, `#/results/<id>`).** The day override stays
+  in the query string while the player moves around, and the server needs no page fallbacks.

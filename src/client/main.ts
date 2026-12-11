@@ -3,76 +3,71 @@ import '@fontsource/jersey-10/latin-400.css'
 import '../profile/css/base.css'
 import '../profile/css/ui.css'
 import './app.css'
-import { post, type VisitInfo, visit } from './api.ts'
+import type { HomeView } from '../shared/home.ts'
+import { ApiError, post, visit } from './api.ts'
+import { renderHome } from './home.ts'
 import { h, mount } from './kit/dom.ts'
-import { judgeCanvas } from './kit/pixels.ts'
 
 const app = document.getElementById('app') as HTMLElement
 app.className = 'page'
-let info: VisitInfo | null = null
+let lastHome: HomeView | null = null
 
 const home = () => {
   location.hash = '#/'
 }
 
-function showError(message: string): void {
-  mount(app, h('h1', null, 'Dunce Derby Lab'), h('p', { class: 'lead' }, message), h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Try again'))
+/** The experiments' screens, loaded when first opened. */
+const SCREENS: Record<string, { play?: () => Promise<void>; results?: (title: string) => Promise<void> }> = {
+  'judge-rule': {
+    async play() {
+      const [{ mountJudge }, opened] = await Promise.all([import('../../experiments/judge-rule/screens.ts'), post<{ view: unknown }>('/api/judge-rule/open')])
+      if (!opened.view) return home()
+      mountJudge({ root: app, view: opened.view as never, act: async (input) => (await post<{ view: never }>('/api/judge-rule/act', { input })).view, home })
+    },
+  },
+  'think-alike': {
+    async play() {
+      const [{ mountVote }, opened] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/open')])
+      if (!opened.view) return home()
+      mountVote({ root: app, view: opened.view as never, act: async (input) => (await post<{ view: never }>('/api/think-alike/act', { input })).view, home })
+    },
+    async results(title) {
+      const [{ mountTally }, r] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/results')])
+      mountTally({ root: app, view: r.view as never, home }, title)
+    },
+  },
 }
 
-function showHome(): void {
+function showError(message: string): void {
   mount(
     app,
     h('h1', null, 'Dunce Derby Lab'),
-    judgeCanvas(3),
-    h('p', { class: 'muted' }, info ? `Day ${info.day}` : ''),
-    h('a', { class: 'card', href: '#/play/judge-rule' }, "Today's Judge puzzle"),
-    h('a', { class: 'card', href: '#/play/think-alike' }, "Today's vote"),
-    info && info.day > 1 ? h('a', { class: 'card', href: '#/results/think-alike' }, "Yesterday's tally") : null,
+    h('p', { class: 'lead' }, message),
+    h('div', { class: 'cluster' }, h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Try again'), h('a', { class: 'back', href: '#/' }, 'Home')),
   )
 }
 
-async function showVote(): Promise<void> {
-  const [{ mountVote }, opened] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/open')])
-  if (!opened.view) return showHome()
-  mountVote({ root: app, view: opened.view as never, act: async (input) => (await post<{ view: never }>('/api/think-alike/act', { input })).view, home })
-}
-
-async function showTally(): Promise<void> {
-  const [{ mountTally }, r] = await Promise.all([import('../../experiments/think-alike/screens.ts'), post<{ view: unknown }>('/api/think-alike/results')])
-  mountTally({ root: app, view: r.view as never, home }, "Yesterday's tally")
-}
-
-async function showJudge(): Promise<void> {
-  const [{ mountJudge }, opened] = await Promise.all([
-    import('../../experiments/judge-rule/screens.ts'),
-    post<{ day: number; view: unknown }>('/api/judge-rule/open'),
-  ])
-  if (!opened.view) return showHome()
-  mountJudge({
-    root: app,
-    view: opened.view as never,
-    act: async (input) => (await post<{ view: never }>('/api/judge-rule/act', { input })).view,
-    home,
-  })
+async function showHome(): Promise<void> {
+  lastHome = await post<HomeView>('/api/home')
+  renderHome(app, lastHome)
 }
 
 async function route(): Promise<void> {
-  const path = location.hash.replace(/^#\/?/, '')
+  const [kind, exp] = location.hash.replace(/^#\/?/, '').split('/')
   try {
-    if (path === 'play/judge-rule') await showJudge()
-    else if (path === 'play/think-alike') await showVote()
-    else if (path === 'results/think-alike') await showTally()
-    else showHome()
+    const screens = exp ? SCREENS[exp] : undefined
+    if (kind === 'play' && screens?.play) await screens.play()
+    else if (kind === 'results' && screens?.results) {
+      const label = lastHome?.actions.find((a) => a.kind === 'results' && a.exp === exp)?.label ?? "Yesterday's results"
+      await screens.results(label)
+    } else await showHome()
     window.scrollTo({ top: 0 })
   } catch (e) {
-    showError((e as Error).message)
+    showError(e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong.')
   }
 }
 
 window.addEventListener('hashchange', () => void route())
 visit()
-  .then((v) => {
-    info = v
-    return route()
-  })
+  .then(() => route())
   .catch((e: Error) => showError(e.message))

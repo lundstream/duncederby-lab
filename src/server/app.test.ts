@@ -54,7 +54,8 @@ describe('app', () => {
     })
     const log = readFileSync(join(dataDir, 'live', 'events.jsonl'), 'utf8')
     expect(log).not.toMatch(/UniqueAgentString|203\.0\.113\.9|198\.51\.100\.7/)
-    expect(Object.keys(JSON.parse(log.trim()))).toEqual(['t', 'id', 'exp', 'day', 'type'])
+    expect(Object.keys(JSON.parse(log.trim()))).toEqual(['t', 'id', 'exp', 'day', 'type', 'data'])
+    expect(JSON.parse(log.trim()).data).toEqual({ order: [] })
   })
 
   it('treats a well-formed unknown id as a first visit and replaces a malformed one', async () => {

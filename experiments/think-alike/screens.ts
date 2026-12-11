@@ -29,8 +29,8 @@ function art(p: PictureRef, scale: number): HTMLCanvasElement {
   return pixelCanvas(pic.grid, scale)
 }
 
-function topbar(day: number, home: () => void): HTMLElement {
-  return h('div', { class: 'topbar' }, h('button', { class: 'back', type: 'button', onclick: home }, 'Home'), h('span', { class: 'topbar__day' }, `Day ${day}`))
+function topbar(label: string, home: () => void): HTMLElement {
+  return h('div', { class: 'topbar' }, h('button', { class: 'back', type: 'button', onclick: home }, 'Home'), h('span', { class: 'topbar__day' }, label))
 }
 
 export function mountVote(screen: VoteScreen): void {
@@ -62,7 +62,7 @@ export function mountVote(screen: VoteScreen): void {
       const pick = view.pictures.find((p) => p.id === view.pick)!
       mount(
         screen.root,
-        topbar(view.day, screen.home),
+        topbar(`Day ${view.day}`, screen.home),
         h('h1', null, 'Think Like Everyone Else'),
         h('div', { class: 'panel vote-done stack' }, h('div', { class: 'vote-done__pick' }, art(pick, 4), h('p', { class: 'lead' }, `Your vote: ${pick.label}.`)), h('p', { class: 'lead' }, 'The tally opens tomorrow.')),
       )
@@ -70,7 +70,7 @@ export function mountVote(screen: VoteScreen): void {
     }
     mount(
       screen.root,
-      topbar(view.day, screen.home),
+      topbar(`Day ${view.day}`, screen.home),
       h('h1', null, 'Think Like Everyone Else'),
       h('p', { class: 'lead vote-instruction' }, 'Pick the one you think most players will pick.'),
       h(
@@ -115,7 +115,7 @@ export function mountTally(screen: TallyScreen, title: string): void {
   const rows = [...t.pictures].sort((a, b) => b.votes - a.votes)
   mount(
     screen.root,
-    topbar(t.day + 1, screen.home),
+    topbar(`Votes of day ${t.day}`, screen.home),
     h('h1', null, title),
     h('p', { class: 'muted' }, `Think Like Everyone Else, day ${t.day}. ${t.total} ${t.total === 1 ? 'vote' : 'votes'}.`),
     h('p', { class: 'lead tally-verdict' }, verdict),

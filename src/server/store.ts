@@ -11,7 +11,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { LogEvent } from '../shared/log.ts'
+import { type ActionKind, type LogEvent, SHELL_EVENTS } from '../shared/log.ts'
 
 export type PartitionName = 'live' | 'test'
 
@@ -53,6 +53,8 @@ export class Partition {
   readonly attemptsFile: string
   private readonly players = new Set<string>()
   private readonly attempts = new Map<string, Attempt>()
+  /** player|exp|day|action for every "opened" event, so the home screen can show it. */
+  private readonly opened = new Set<string>()
   /** Lines that could not be parsed on start (a damaged last line after a crash). */
   readonly skipped: number
 
@@ -63,7 +65,7 @@ export class Partition {
     this.eventsFile = join(this.dir, 'events.jsonl')
     this.attemptsFile = join(this.dir, 'attempts.jsonl')
     const events = readLines<LogEvent>(this.eventsFile)
-    for (const e of events.rows) if (e && typeof e.id === 'string') this.players.add(e.id)
+    for (const e of events.rows) if (e && typeof e.id === 'string') this.remember(e)
     const attempts = readLines<Attempt>(this.attemptsFile)
     for (const a of attempts.rows) if (a && typeof a.player === 'string') this.attempts.set(attemptKey(a.player, a.exp, a.day), a)
     this.skipped = events.skipped + attempts.skipped
@@ -75,7 +77,17 @@ export class Partition {
 
   append(event: LogEvent): void {
     appendFileSync(this.eventsFile, `${JSON.stringify(event)}\n`)
+    this.remember(event)
+  }
+
+  private remember(event: LogEvent): void {
     this.players.add(event.id)
+    if (event.type === SHELL_EVENTS.opened) this.opened.add(`${event.id}|${event.exp}|${event.day}|${String(event.data?.action)}`)
+  }
+
+  /** Whether a player opened an action on a test day. */
+  wasOpened(player: string, exp: string, day: number, action: ActionKind): boolean {
+    return this.opened.has(`${player}|${exp}|${day}|${action}`)
   }
 
   /** All events, read from disk (the file is the source of truth). */
