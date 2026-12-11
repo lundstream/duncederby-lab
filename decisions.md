@@ -48,3 +48,33 @@ added to their area.
 - **Pixel canvases are scaled in whole device pixels (`deviceScale`).** At a device pixel ratio
   of 2.625 a "2x" sprite becomes 5 device pixels per virtual pixel, slightly under 2 CSS px but
   exact; this is the landing page's rule.
+
+## Shell basics
+
+- **The server creates the anonymous id** (128 random bits, hex) on the first visit; the browser
+  keeps it in `localStorage` and sends it as the `X-Lab-Player` header. No cookie is needed and
+  the server never trusts a malformed id. A well-formed id the server has not seen (after the data
+  was reset, say) is registered as a first visit.
+- **The id, the admin token and the day override travel as request headers** (`X-Lab-Player`,
+  `X-Lab-Admin`, `X-Lab-Day`), never in stored URLs or logs.
+- **Everything done under the admin day override goes to a separate test partition
+  (`data/test/`).** Verification (three simulated players, the deployed practice puzzle) then never
+  mixes with real players, and the test partition still behaves like the real thing, tallies
+  included. The statistics page can show either.
+- **Attempts are stored as append-only snapshots (`attempts.jsonl`, last line wins on replay);
+  statistics are computed from `events.jsonl` alone.** Both files stay plain JSONL; the log is
+  the record the statistics and the fixture tests are about.
+- **Rate limits: 120 requests in a burst and 2 per second per id; new ids 60 in a burst and 1
+  per second for the whole server.** A puzzle takes about 15 requests, so a person never meets the
+  limit; a script cannot flood the log. Nothing about the sender is kept, the buckets are in memory.
+- **Free text is clipped to 300 characters after collapsing white space; event data to plain JSON
+  of at most 4000 bytes.**
+- **Fastify's own logging is off.** Its request log would write addresses and user agents to the
+  container log; the server prints only its start line and error messages without request data.
+- **`LAB_ADMIN_TOKEN` must be at least 16 characters, and config errors never echo it.**
+- **Without `LAB_START_DATE` the test starts today**, which makes `npm start` useful at once.
+- **A test day starts at midnight in `LAB_TIMEZONE` and is counted in calendar days**, so a
+  daylight-saving day of 23 or 25 hours is still one day (tested).
+- **Security headers on every response:** a same-origin Content-Security-Policy, `nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`;
+  `no-store` for the API, a year for hashed assets, `no-cache` for pages.
