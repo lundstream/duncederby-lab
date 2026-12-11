@@ -97,6 +97,28 @@ describe('app', () => {
     expect(limited).toBeGreaterThan(0)
   })
 
+  it('protects the statistics and the log with the admin token', async () => {
+    const { app } = setup()
+    await app.inject({ method: 'POST', url: '/api/visit' })
+    expect((await app.inject({ method: 'GET', url: '/api/admin/stats' })).statusCode).toBe(401)
+    expect((await app.inject({ method: 'GET', url: '/api/admin/stats', headers: { 'x-lab-admin': 'wrong-token-of-length' } })).statusCode).toBe(401)
+    const ok = await app.inject({ method: 'GET', url: '/api/admin/stats', headers: { authorization: `Bearer ${TOKEN}` } })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toMatchObject({ partition: 'live', days: 3, today: 2, events: 1, sections: [{ id: 'shell' }] })
+    const log = await app.inject({ method: 'GET', url: '/api/admin/log?partition=live', headers: { 'x-lab-admin': TOKEN } })
+    expect(log.headers['content-disposition']).toContain('lab-live-events.jsonl')
+    expect(log.body.trim().split('\n')).toHaveLength(1)
+    const test = await app.inject({ method: 'GET', url: '/api/admin/stats?partition=test', headers: { 'x-lab-admin': TOKEN } })
+    expect(test.json()).toMatchObject({ partition: 'test', events: 0 })
+  })
+
+  it('switches the statistics off without an admin token', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'lab-app-'))
+    dirs.push(dataDir)
+    const app = buildApp({ config: readConfig({ LAB_DATA_DIR: dataDir }), store: new Store(dataDir) })
+    expect((await app.inject({ method: 'GET', url: '/api/admin/stats', headers: { 'x-lab-admin': 'anything-at-all-here' } })).statusCode).toBe(403)
+  })
+
   it('answers unknown API paths with 404 JSON', async () => {
     const { app } = setup()
     const r = await app.inject({ method: 'GET', url: '/api/nothing' })

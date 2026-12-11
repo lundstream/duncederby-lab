@@ -20,6 +20,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         main: `${root}index.html`,
+        stats: `${root}stats/index.html`,
       },
     },
   },

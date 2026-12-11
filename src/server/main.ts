@@ -5,7 +5,9 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { judgeRoutes } from '../../experiments/judge-rule/routes.server.ts'
+import { judgeStats } from '../../experiments/judge-rule/stats.server.ts'
 import { voteRoutes } from '../../experiments/think-alike/routes.server.ts'
+import { voteStats } from '../../experiments/think-alike/stats.server.ts'
 import { buildApp } from './app.ts'
 import { ConfigError, readConfig } from './config.ts'
 import { Store } from './store.ts'
@@ -28,6 +30,24 @@ async function main(): Promise<void> {
     store,
     clientDir: existsSync(clientDir) ? clientDir : null,
     routes: [judgeRoutes, voteRoutes],
+    stats: [
+      {
+        id: 'judge-rule',
+        title: "The Judge's Rule",
+        question: 'Do players pick cards to test a theory, and do they come back for a new puzzle?',
+        stopCriterion: 'Players call at random, or nobody starts a second puzzle.',
+        actions: { play: "Today's Judge puzzle" },
+        compute: judgeStats,
+      },
+      {
+        id: 'think-alike',
+        title: 'Think Like Everyone Else',
+        question: 'Do players come back to vote again, or only to look at yesterday\'s result?',
+        stopCriterion: 'Players open the tally but do not vote again.',
+        actions: { play: "Today's vote", results: "Yesterday's tally" },
+        compute: voteStats,
+      },
+    ],
     home: [
       { id: 'judge-rule', playLabel: "Today's Judge puzzle", states: { none: 'Not started', started: 'In progress', finished: 'Done' } },
       {

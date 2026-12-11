@@ -18,6 +18,7 @@ import { type LogEvent, SHELL_EVENTS } from '../shared/log.ts'
 import { HttpError, type Logger } from './attempts.ts'
 import type { LabConfig } from './config.ts'
 import { experimentOrder, type HomeEntry, homeView } from './home.ts'
+import { buildReport, type StatsEntry } from './report.ts'
 import { isPlayerId, newPlayerId } from './ids.ts'
 import { cleanEventData, RateLimiter } from './limits.ts'
 import type { Partition, Store } from './store.ts'
@@ -33,6 +34,8 @@ export interface AppDeps {
   routes?: Array<(app: FastifyInstance, shell: ShellHelpers) => void>
   /** The experiments as the home screen lists them. */
   home?: HomeEntry[]
+  /** The experiments as the statistics page shows them. */
+  stats?: StatsEntry[]
   /** Event types each experiment's screens may send from the browser (share-copied is always allowed). */
   clientEvents?: Record<string, readonly string[]>
 }
@@ -180,6 +183,27 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.post('/api/home', async (req) => {
     const ctx = playerContext(req)
     return homeView(deps.home ?? [], ctx.partition, ctx.player, ctx.today, config.days)
+  })
+
+  const requireAdmin = (req: FastifyRequest) => {
+    if (!config.adminToken) throw new HttpError(403, 'Statistics are off: LAB_ADMIN_TOKEN is not set.')
+    const bearer = header(req, 'authorization')?.replace(/^Bearer\s+/i, '')
+    if (!tokenMatches(header(req, 'x-lab-admin') ?? bearer, config.adminToken)) throw new HttpError(401, 'Wrong admin token.')
+    const q = req.query as { partition?: string }
+    return store.partition(q.partition === 'test' ? 'test' : 'live')
+  }
+
+  /** The statistics, computed from the log of one partition. Admin token required. */
+  app.get('/api/admin/stats', async (req) => {
+    const partition = requireAdmin(req)
+    return buildReport(partition.events(), partition.name, config, testDay(now(), config).day, deps.stats ?? [], now())
+  })
+
+  /** The raw log of one partition, as a download. Admin token required. */
+  app.get('/api/admin/log', async (req, reply) => {
+    const partition = requireAdmin(req)
+    reply.header('Content-Disposition', `attachment; filename="lab-${partition.name}-events.jsonl"`)
+    return reply.type('application/x-ndjson; charset=utf-8').send(partition.rawLog())
   })
 
   /** An event sent by an experiment's screen. Only declared types are accepted. */

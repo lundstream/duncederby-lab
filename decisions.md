@@ -155,3 +155,31 @@ added to their area.
   what you do here. No names, no accounts.").** Honest, and no nudge.
 - **Routes in the browser are hashes (`#/play/<id>`, `#/results/<id>`).** The day override stays
   in the query string while the player moves around, and the server needs no page fallbacks.
+
+## Statistics
+
+- **Everything is computed from the log (`events.jsonl`) of one partition, on request.** The log
+  is small; one source of truth, and fixture logs test exactly what the page shows.
+- **A player "visited" a test day if the log has any event of theirs on that day.** A page left
+  open overnight still counts on the day it was used.
+- **"Returning" on day N means seen on an earlier test day.** Visits before day 1 do not make a
+  player returning; players seen only before or after the test are counted in one line.
+- **The order of opening is the sequence of distinct actions in the order each was first opened
+  that day ("Tally, then Vote"), counted per sequence; "Nothing" counts returning players who
+  opened no action.**
+- **The per-player table shows the first 8 characters of the id, which experiment was listed
+  first for them, and per day what they started, finished or opened.**
+- **The report is made of two kinds of blocks only, text and tables.** The page renders any
+  experiment's section without knowing anything about it, and a section that throws is replaced
+  by an error line instead of breaking the page.
+- **The statistics page is its own entry (`/stats/`), so players never download its code. The
+  token is typed into a password field or given as `?admin=`, and kept in memory only.** It is
+  sent as a header; the raw log is downloaded through the same header (fetch, then a blob link).
+- **The page can switch between real players and the test partition (day override).**
+- **The Judge's section counts the practice separately, lists every called puzzle (skipped and
+  unfinished theories included) with the cards in words ("plain triangle 2: YES"), and adds
+  "Called without asking" and "Players who started a puzzle on two or more days".** Those two
+  numbers are the stop criterion.
+- **Tally openings are counted from the shell's server-side "opened" events, not from the
+  screen's own "tally-opened" event.** Both are logged; the server's cannot be lost to a closed
+  tab.

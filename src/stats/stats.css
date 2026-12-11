@@ -1,0 +1,77 @@
+/* The statistics page: plain tables in the profile's look. */
+
+.page--wide {
+  max-width: calc(var(--u) * 640);
+}
+
+.stats-token {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--u) * 200);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  border: 0;
+  border-radius: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  box-shadow: inset 0 0 0 var(--u) var(--c-muted);
+}
+
+.stats-token:focus-visible {
+  outline: calc(var(--u) * 2) solid var(--c-focus);
+  outline-offset: calc(var(--u) * 2);
+}
+
+.stats-error {
+  padding: calc(var(--u) * 2) calc(var(--u) * 4);
+  background: var(--c-danger);
+  color: var(--c-on-danger);
+}
+
+.stats-controls {
+  margin: calc(var(--u) * 6) 0;
+}
+
+.stats-section {
+  margin-top: calc(var(--u) * 16);
+}
+
+.stats-section > * + * {
+  margin-top: calc(var(--u) * 4);
+}
+
+.stats-table-wrap {
+  overflow-x: auto;
+}
+
+.stats-table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.stats-table caption {
+  padding: calc(var(--u) * 2) 0;
+  color: var(--c-primary);
+  text-align: left;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: var(--u) calc(var(--u) * 4);
+  border-bottom: var(--u) solid var(--c-surface);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.stats-table thead th {
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+}
+
+.stats-table tbody th {
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
