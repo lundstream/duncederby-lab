@@ -1,0 +1,20 @@
+# Plan
+
+Work items from the brief, with status. Updated after every item.
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Foundation: layout, TypeScript, lint, Vitest, CLAUDE.md, decisions.md, plan.md, README | Done |
+| 2 | Graphic profile copied and adapted, palette check, Judge sprite conversion | Not started |
+| 3 | Shell basics: anonymous ids, day logic with tests, one attempt per day, storage, logging, health endpoint | Not started |
+| 4 | The Judge's Rule: card and puzzle data with both verification tests, server logic, screens including practice | Not started |
+| 5 | Think Like Everyone Else: the 27 pictures, voting, hidden collection, next-day tally | Not started |
+| 6 | Home screen and "Yesterday's results" | Not started |
+| 7 | Statistics page: shell part, both experiment sections, log download | Not started |
+| 8 | Extract the contract: one entry point per experiment, no names in the shell, docs/adding-an-experiment.md, `npm run new-experiment`, scaffold test, what was not generalised | Not started |
+| 9 | Verification: unit tests, build, Docker image, headless browser pass at 360 x 800 and 1366 x 768 (three players, three days), docs/verification.md | Not started |
+| 10 | Deployment: push, Git-based Portainer stack `duncederby-lab` with polling, free host port, generated admin token, start date tomorrow, verify by playing the practice puzzle | Not started |
+
+## Notes
+
+- Commit after each completed numbered item. Never stop inside an item.

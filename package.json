@@ -1,0 +1,36 @@
+{
+  "name": "duncederby-lab",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dunce Derby lab: small daily game experiments tested on real people.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && vite build",
+    "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/server/main.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:scaffold": "vitest run --config vitest.scaffold.config.ts",
+    "lint": "biome lint .",
+    "new-experiment": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/new-experiment.ts",
+    "verify:browser": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/verify-browser.mjs"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fontsource/jersey-10": "^5.3.1",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

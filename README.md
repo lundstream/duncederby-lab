@@ -1,0 +1,116 @@
+# Dunce Derby lab
+
+The lab is where new daily game ideas for Dunce Derby are tested on real people over the internet,
+cheaply. A small group gets one link. Each test day they can play the day's experiments, once
+each; the lab records what they choose to do, anonymously, and a statistics page shows the
+results.
+
+- **The shell** (`src/`) does what every experiment needs: anonymous players, test days, one
+  attempt per day, storage, logging, statistics, the home screen, the look and deployment.
+- **Experiments** (`experiments/<id>/`) are small self-contained games that plug into the shell.
+  The first test has two: *The Judge's Rule* and *Think Like Everyone Else*.
+
+No accounts, no cookies, no third-party requests. The only thing stored in the browser is one
+anonymous random id.
+
+## Requirements
+
+- Node.js 22.6 or newer (the server runs its TypeScript with Node's type stripping).
+- For Docker: Docker with Compose v2.
+- For the browser checks: Microsoft Edge or Google Chrome (or set `BROWSER` to a Chromium binary).
+
+## Install and test
+
+```sh
+npm install
+npm test          # unit tests
+npm run lint      # Biome lint
+npm run build     # type check + client build into dist/
+```
+
+## Run locally
+
+Development, with reload on change:
+
+```sh
+npm run dev       # open http://localhost:5173 (Vite), API on :8091
+```
+
+Production build on one port:
+
+```sh
+npm run build
+npm start         # http://localhost:8091
+```
+
+Without `LAB_START_DATE` the test starts today. To see another day, set the variables (see below),
+for example in PowerShell:
+
+```powershell
+$env:LAB_START_DATE = "2026-12-12"; $env:LAB_ADMIN_TOKEN = "choose-a-long-random-string"; npm start
+```
+
+or in a POSIX shell:
+
+```sh
+LAB_START_DATE=2026-12-12 LAB_ADMIN_TOKEN=choose-a-long-random-string npm start
+```
+
+Data is appended to JSONL files in `./data` (git-ignored). Delete the folder to start over.
+
+## Run in Docker
+
+```sh
+docker compose up -d --build                    # http://localhost:8091
+LAB_PORT=9000 docker compose up -d --build      # another host port
+docker compose logs -f lab
+docker compose down                             # stop; data stays in the named volume
+docker compose down -v                          # stop and delete the data volume
+```
+
+The image runs the unit tests and the build before it is created. Data is kept in the named volume
+`lab-data`, mounted at `/data` in the container.
+
+## Environment variables
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `LAB_START_DATE` | today | Day 1 of the test, `YYYY-MM-DD`, in `LAB_TIMEZONE`. Before it the site shows "Opens soon". |
+| `LAB_DAYS` | `3` | Number of test days. After the last day the site shows "The test is over, thank you". |
+| `LAB_TIMEZONE` | `Europe/Stockholm` | IANA time zone in which a test day starts at midnight. |
+| `LAB_ADMIN_TOKEN` | none | Protects the statistics page and the day override. Without it both are off. Never commit a value. |
+| `PORT` | `8091` | Port the server listens on (inside the container). |
+| `LAB_DATA_DIR` | `./data` (`/data` in Docker) | Where the JSONL files are written. |
+| `LAB_PORT` | `8091` | Docker Compose only: the host port. |
+
+In Docker Compose, set them in a `.env` file next to `docker-compose.yml` (git-ignored) or in the
+stack's environment in Portainer.
+
+## Statistics
+
+Open `/stats/` and enter the admin token (or open `/stats/?admin=<token>`). The page shows, per
+day and in total, who visited, what was started and finished, what returning players did and in
+which order, one row per player, and one section per experiment. It also downloads the raw log.
+
+## Day override for checks
+
+`/?day=2&admin=<token>` shows the site as on test day 2. Everything done under an override is
+written to a separate test partition (`data/test/`), so checks never mix with real players. The
+statistics page can show either partition.
+
+## Adding an experiment
+
+```sh
+npm run new-experiment my-idea
+```
+
+creates a working minimal experiment in `experiments/my-idea/` that appears on the home screen and
+in the statistics without any change to the shell. The full guide is
+[docs/adding-an-experiment.md](docs/adding-an-experiment.md).
+
+## Documents
+
+- [docs/graphic-profile.md](docs/graphic-profile.md): palette, font, pixel rules.
+- [docs/adding-an-experiment.md](docs/adding-an-experiment.md): step by step.
+- [docs/verification.md](docs/verification.md): what was verified and what could not be.
+- [decisions.md](decisions.md), [plan.md](plan.md).

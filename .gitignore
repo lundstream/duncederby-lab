@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Runtime data (JSONL files written by the server)
+data/
+
+# Local-only files (this repository is public: never commit secrets)
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.verify/
+
+# Reference art to draw from: never shipped, never in the image or the built site
+docs/reference/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,12 @@
+node_modules
+dist
+data
+coverage
+.git
+.verify
+.vscode
+.idea
+*.log
+.env
+.env.*
+docs/reference

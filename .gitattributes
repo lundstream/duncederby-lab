@@ -1,0 +1,6 @@
+# The Docker image is built on Linux from this public repository: keep text files LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.woff binary
+*.woff2 binary
+*.ico binary
