@@ -75,6 +75,40 @@ added to their area.
 - **Without `LAB_START_DATE` the test starts today**, which makes `npm start` useful at once.
 - **A test day starts at midnight in `LAB_TIMEZONE` and is counted in calendar days**, so a
   daylight-saving day of 23 or 25 hours is still one day (tested).
+- **The favicon is the Judge's head, cut from the finished sprite at build time** (24 x 24 at 2x).
 - **Security headers on every response:** a same-origin Content-Security-Policy, `nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`;
   `no-store` for the API, a year for hashed assets, `no-cache` for pages.
+
+## The Judge's Rule
+
+- **Opening "Today's Judge puzzle" creates the day's attempt.** No extra start button: the start
+  cards are the introduction. The shell's "started" therefore means "opened on that day".
+- **The practice is part of the first attempt and cannot be skipped.** It is short, and a skip
+  button would split players into two groups. A player who leaves during the practice gets it
+  again on their next puzzle; once finished it never comes back.
+- **The practice has the same steps as a real puzzle, the theory field included, but no reason
+  question and no share line.** It teaches the whole flow; it does not count. Its events carry
+  `practice: true`.
+- **The server rules on every card and keeps the rule, the final cards and their verdicts until
+  their moment.** The browser receives the final cards only after the theory step and the verdicts
+  and the rule only after the predictions. Puzzle data lives in a `*.server.ts` file.
+- **Times are measured on the server** (time since the previous action, time per puzzle from
+  the moment the puzzle was shown to the predictions).
+- **The attempt is finished when the predictions are judged.** The reason question and the share
+  line come after the result and are accepted once each on a finished attempt.
+- **The result says "Solved" or "Not solved", "Called it after N cards", and in both cases "The
+  Judge is not impressed."** He is never impressed.
+- **The share line for a wrong call is "The Judge's Rule, day 3: wrong call after 4 cards."**
+  The brief gives the solved form only; a test checks that no line contains a rule word.
+- **The rules panel ("The secret rule") is open by default and can be closed.** Shortened so the
+  Judge, both piles and the first row of cards fit the first screen at 360 x 800.
+- **Card art: 22 x 30 cream cards, a 14 x 14 shape in blue chalk, solid or in 2-pixel stripes,
+  one to three 4 x 4 dots.** Drawn from the card data, so art and rules cannot disagree; cards to
+  ask about at 3x, piles at 2x.
+- **The verdicts are revealed one every 1.1 s, each as a stamp beside the Judge**; with reduced
+  motion they appear together after a short hold. Only the Judge's stamp "lands" (2x, then 1x).
+- **If the test day changes in the middle of a puzzle, the next action is refused (409) and the
+  player goes back to the start.** The day's attempt is what counts; this edge is rare at midnight.
+- **For now the experiment registers its own two routes (`/api/judge-rule/open`, `/act`)**;
+  item 8 replaces them with the shell's generic routes.

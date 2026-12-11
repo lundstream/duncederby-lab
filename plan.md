@@ -7,7 +7,7 @@ Work items from the brief, with status. Updated after every item.
 | 1 | Foundation: layout, TypeScript, lint, Vitest, CLAUDE.md, decisions.md, plan.md, README | Done |
 | 2 | Graphic profile copied and adapted, palette check, Judge sprite conversion | Done (build stops on an off-palette pixel, checked with a test PNG) |
 | 3 | Shell basics: anonymous ids, day logic with tests, one attempt per day, storage, logging, health endpoint | Done |
-| 4 | The Judge's Rule: card and puzzle data with both verification tests, server logic, screens including practice | Not started |
+| 4 | The Judge's Rule: card and puzzle data with both verification tests, server logic, screens including practice | Done (played in Edge at 360 x 800) |
 | 5 | Think Like Everyone Else: the 27 pictures, voting, hidden collection, next-day tally | Not started |
 | 6 | Home screen and "Yesterday's results" | Not started |
 | 7 | Statistics page: shell part, both experiment sections, log download | Not started |

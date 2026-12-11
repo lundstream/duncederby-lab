@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import type { PixelGrid } from '../grid.ts'
+import { emptyGrid, type PixelGrid, renderRgba, scaled } from '../grid.ts'
 import { gridFromPng, SpritePaletteError, spriteIdFromFileName } from '../png-sprite.ts'
 import { buildTokensCss } from '../tokens.ts'
 
@@ -57,6 +57,20 @@ export function spritesModuleSource(grids: Record<string, PixelGrid>): string {
   ].join('\n')
 }
 
+/** The favicon: the Judge's head (24 x 24 from the top of the sprite) at 2x, as a PNG. */
+export function faviconPng(grids: Record<string, PixelGrid>): Buffer | null {
+  const judge = grids.judge
+  if (!judge) return null
+  const size = 24
+  const left = Math.max(0, Math.floor((judge.width - size) / 2) - 2)
+  const head = emptyGrid(size, size)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) head.data[y * size + x] = judge.data[y * judge.width + left + x] as number
+  const big = scaled(head, 2)
+  const png = new PNG({ width: big.width, height: big.height })
+  png.data = Buffer.from(renderRgba(big))
+  return PNG.sync.write(png)
+}
+
 export function profilePlugin(): Plugin {
   let root = process.cwd()
   return {
@@ -81,7 +95,18 @@ export function profilePlugin(): Plugin {
       }
       return null
     },
+    generateBundle() {
+      const icon = faviconPng(loadSprites(root).grids)
+      if (icon) this.emitFile({ type: 'asset', fileName: 'favicon.png', source: icon })
+    },
     configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] !== '/favicon.png') return next()
+        const icon = faviconPng(loadSprites(root).grids)
+        if (!icon) return next()
+        res.setHeader('Content-Type', 'image/png')
+        res.end(icon)
+      })
       const dir = resolve(root, SPRITE_DIR)
       server.watcher.add(dir)
       server.watcher.on('change', (file) => {

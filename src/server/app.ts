@@ -32,6 +32,8 @@ export interface AppDeps {
   routes?: Array<(app: FastifyInstance, shell: ShellHelpers) => void>
   /** What a visit event records besides the id and the day. */
   visitData?: (id: string) => Record<string, unknown> | undefined
+  /** Event types each experiment's screens may send from the browser (share-copied is always allowed). */
+  clientEvents?: Record<string, readonly string[]>
 }
 
 export interface RequestContext {
@@ -167,6 +169,19 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const log = logger({ ...ctx, player: id })
     log(null, first ? SHELL_EVENTS.firstVisit : SHELL_EVENTS.visit, deps.visitData?.(id))
     return { id, day: ctx.today.day, phase: ctx.today.phase, days: config.days, override: ctx.override }
+  })
+
+  /** An event sent by an experiment's screen. Only declared types are accepted. */
+  app.post('/api/event', async (req) => {
+    const ctx = playerContext(req)
+    const body = (req.body ?? {}) as { exp?: unknown; type?: unknown; data?: unknown }
+    const exp = typeof body.exp === 'string' ? body.exp : ''
+    const allowed = deps.clientEvents?.[exp]
+    if (!allowed) throw new HttpError(400, 'Unknown experiment.')
+    const type = typeof body.type === 'string' ? body.type : ''
+    if (type !== SHELL_EVENTS.shareCopied && !allowed.includes(type)) throw new HttpError(400, 'Unknown event.')
+    logger(ctx)(exp, type, body.data as Record<string, unknown> | undefined)
+    return { ok: true }
   })
 
   for (const register of deps.routes ?? []) register(app, shell)

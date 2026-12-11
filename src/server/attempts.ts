@@ -31,6 +31,7 @@ export function startOrGet(
   if (existing) return { attempt: existing, created: false }
   if (today.phase !== 'open') throw new HttpError(409, 'The test is not open today.')
   const t = now.toISOString()
+  log(exp, SHELL_EVENTS.attemptStarted)
   const attempt: Attempt = {
     player,
     exp,
@@ -43,7 +44,6 @@ export function startOrGet(
     updatedAt: t,
   }
   partition.saveAttempt(attempt)
-  log(exp, SHELL_EVENTS.attemptStarted)
   return { attempt, created: true }
 }
 

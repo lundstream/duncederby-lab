@@ -60,12 +60,27 @@ h2 {
 }
 
 .section-label {
-  margin: calc(var(--u) * 8) 0 calc(var(--u) * 2);
+  margin: calc(var(--u) * 8) 0 calc(var(--u) * 3);
   color: var(--c-text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 .centre {
   text-align: center;
+}
+
+.share {
+  margin-top: calc(var(--u) * 6);
+}
+
+.share__line {
+  margin-bottom: calc(var(--u) * 3);
+  user-select: all;
+}
+
+.share__status {
+  min-height: var(--lh-body);
 }
 
 .note {
