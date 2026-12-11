@@ -3,9 +3,10 @@
  * or a verdict before the Judge gives it.
  *
  * These are verified; do not change cards or order. puzzles.test.ts recomputes every verdict from
- * the rule and the cards, and checks that the investigation cards can tell the true rule from every
- * other rule that fits the two start cards, and that no such rule gives the same three final
- * verdicts.
+ * the rule and the cards, checks that the investigation cards can tell the true rule from every
+ * other rule that fits the two start cards and that no such rule gives the same three final
+ * verdicts, checks each puzzle's shortest proof, and checks that no two days share the same
+ * sequence of final verdicts (day 2's final order and day 3's cards were changed for that).
  */
 import type { Rule } from './rules.ts'
 
@@ -54,8 +55,8 @@ export const DAYS: Readonly<Record<number, Puzzle>> = {
     no: 'A',
     investigation: ['B', 'C', 'D', 'F', 'I', 'K', 'L'],
     finals: [
-      ['H', false],
       ['G', true],
+      ['H', false],
       ['J', false],
     ],
   },
@@ -63,11 +64,11 @@ export const DAYS: Readonly<Record<number, Puzzle>> = {
     rule: [{ prop: 'shape', value: 'triangle' }],
     yes: 'B',
     no: 'F',
-    investigation: ['A', 'C', 'D', 'E', 'H', 'I', 'K'],
+    investigation: ['A', 'C', 'D', 'E', 'G', 'H', 'K'],
     finals: [
-      ['G', false],
       ['J', true],
       ['L', false],
+      ['I', true],
     ],
   },
 }

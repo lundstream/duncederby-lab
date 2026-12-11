@@ -132,12 +132,12 @@ describe("The Judge's Rule logic", () => {
     expect(view(h.ctx(), s).puzzle!.finals).toBeNull()
     s = act(h.ctx(), s, { type: 'theory', text: null }).state
     v = view(h.ctx(), s).puzzle!
-    expect(v.finals?.map((c) => c.id)).toEqual(['H', 'G', 'J'])
+    expect(v.finals?.map((c) => c.id)).toEqual(['G', 'H', 'J'])
     expect([v.verdicts, v.rule]).toEqual([null, null])
     expect(view(h.ctx(), s).share).toBeNull()
-    s = act(h.ctx(), s, { type: 'predict', answers: [false, true, false] }).state
+    s = act(h.ctx(), s, { type: 'predict', answers: [true, false, false] }).state
     v = view(h.ctx(), s).puzzle!
-    expect(v.verdicts).toEqual([false, true, false])
+    expect(v.verdicts).toEqual([true, false, false])
     expect(v.rule).toBe('striped squares')
     expect(view(h.ctx(), s).share).toBe("The Judge's Rule, day 2: called it after 0 cards.")
   })

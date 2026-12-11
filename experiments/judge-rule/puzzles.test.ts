@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { consistentCounts, shortestProof } from './analysis.server.ts'
 import { CARDS, cardById } from './cards.ts'
 import { DAYS, PRACTICE, type Puzzle } from './puzzles.server.ts'
 import { allRules, isAllowedRule, type Rule, ruleWords, verdict } from './rules.ts'
@@ -53,6 +54,40 @@ describe.each(PUZZLES)('%s', (_name, p) => {
       expect(separatingCards.length, `no investigation card separates "${key(r)}" from "${key(p.rule)}"`).toBeGreaterThan(0)
       expect(finalsOf(r), `"${key(r)}" gives the same final verdicts as "${key(p.rule)}"`).not.toBe(finalsOf(p.rule))
     }
+  })
+})
+
+describe('the puzzle data as given before the first player', () => {
+  const data = (p: Puzzle) => ({
+    rule: ruleWords(p.rule),
+    yes: p.yes,
+    no: p.no,
+    investigation: p.investigation.join(' '),
+    finals: p.finals.map(([c, yes]) => `${c} ${yes ? 'yes' : 'no'}`).join(', '),
+  })
+
+  it('is exactly the practice and the three days of the brief', () => {
+    expect(data(PRACTICE)).toEqual({ rule: 'striped', yes: 'E', no: 'J', investigation: 'A B C D G I K', finals: 'H yes, L yes, F no' })
+    expect(data(DAYS[1]!)).toEqual({ rule: 'exactly two dots', yes: 'A', no: 'J', investigation: 'B D E F G K L', finals: 'H no, I yes, C no' })
+    expect(data(DAYS[2]!)).toEqual({ rule: 'striped squares', yes: 'E', no: 'A', investigation: 'B C D F I K L', finals: 'G yes, H no, J no' })
+    expect(data(DAYS[3]!)).toEqual({ rule: 'triangles', yes: 'B', no: 'F', investigation: 'A C D E G H K', finals: 'J yes, L no, I yes' })
+  })
+
+  it('has the shortest proofs 1 (practice), 3 (day 1), 2 (day 2) and 2 (day 3)', () => {
+    expect([PRACTICE, DAYS[1]!, DAYS[2]!, DAYS[3]!].map(shortestProof)).toEqual([1, 3, 2, 2])
+  })
+
+  it('never repeats a sequence of final verdicts on two scored days', () => {
+    const sequences = Object.values(DAYS).map((p) => p.finals.map(([, yes]) => (yes ? 'YES' : 'NO')).join(' '))
+    expect(sequences).toEqual(['NO YES NO', 'YES NO NO', 'YES NO YES'])
+    expect(new Set(sequences).size).toBe(sequences.length)
+  })
+
+  it('counts consistent rules from the start cards and the asked cards only', () => {
+    expect(consistentCounts(PRACTICE, ['A', 'G', 'C'])).toEqual([5, 4, 2, 2])
+    expect(consistentCounts(DAYS[1]!, ['K', 'L', 'E'])).toEqual([8, 4, 2, 2])
+    expect(consistentCounts(DAYS[1]!, ['K', 'L', 'B'])).toEqual([8, 4, 2, 1])
+    expect(consistentCounts(DAYS[3]!, [])).toEqual([9])
   })
 })
 
