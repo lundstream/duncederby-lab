@@ -147,10 +147,43 @@ async function judgeRun(p, puzzle, cards, right, theory, shots) {
   return p.page.evaluate('document.querySelector(".judge-result").textContent')
 }
 
+/** Before the first card is asked: the held-back line is under "Ask the Judge about", on the first screen. */
+async function heldLineCheck(p, where) {
+  const held = await p.page.evaluate(`(() => {
+    scrollTo(0, 0)
+    const e = document.querySelector('.judge-held'); if (!e) return null
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e)
+    const heading = e.previousElementSibling?.textContent ?? ''
+    return { text: e.textContent, heading, top: Math.round(r.top), bottom: Math.round(r.bottom), shown: r.height > 0 && s.visibility === 'visible' && s.display !== 'none' && Number(s.opacity) > 0, vh: innerHeight, asked: document.querySelectorAll('.judge-pile__card').length }
+  })()`)
+  check(
+    `${where}: "Three cards are held back for the final verdicts." visible under "Ask the Judge about" before the first card`,
+    held && held.text === 'Three cards are held back for the final verdicts.' && held.heading === 'Ask the Judge about' && held.shown && held.bottom <= held.vh && held.asked === 2,
+    held ? `${held.top} to ${held.bottom} px of ${held.vh}` : 'missing',
+  )
+}
+
+/** Every small card in the YES and NO piles: striped shows yellow and no blue, plain blue and no yellow. */
+async function pileColorCheck(p, where) {
+  const yellow = CHALKBOARD.colors.primary
+  const blue = CHALKBOARD.colors.secondary
+  const cards = await p.page.evaluate(`[...document.querySelectorAll('.judge-pile__card canvas')].map((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set()
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) seen.add('#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''))
+    return { label: c.getAttribute('aria-label'), cssWidth: c.getBoundingClientRect().width, colors: [...seen] }
+  })`)
+  const wrong = cards.filter((c) => {
+    const striped = c.label.startsWith('striped')
+    return c.colors.includes(striped ? blue : yellow) || !c.colors.includes(striped ? yellow : blue)
+  })
+  check(`${where}: ${cards.length} pile cards (${cards[0]?.cssWidth} px wide): striped yellow, plain blue`, cards.length >= 2 && wrong.length === 0, wrong.map((c) => c.label).join('; '))
+}
+
 async function playJudge(p, day, plan) {
   await clickHome(p, 'judge-rule', 'play')
   await p.page.waitFor('document.querySelector(".judge-bench")')
   await sleep(300)
+  await heldLineCheck(p, `day ${day} ${p.name} Judge start`)
   const practice = await p.page.evaluate('!!document.querySelector(".judge-practice")')
   check(`day ${day} ${p.name}: practice ${plan.expectPractice ? 'shown' : 'not shown'}`, practice === plan.expectPractice)
   if (plan.shots) await shot(p, `${plan.shots}-0-start`)
@@ -161,6 +194,7 @@ async function playJudge(p, day, plan) {
     if (plan.stopAfterPractice) return
     await clickButton(p, "Start today's puzzle")
     await p.page.waitFor('!document.querySelector(".judge-practice") && document.querySelector(".judge-card")')
+    await heldLineCheck(p, `day ${day} ${p.name} Judge puzzle after the practice`)
   }
   await screenChecks(p, `day ${day} ${p.name} Judge puzzle`)
   const text = await judgeRun(p, DAYS[day], plan.cards, plan.right, plan.theory, plan.shots)

@@ -18,6 +18,9 @@ const REASON_TEXT: Record<Reason, string> = {
   guessed: 'I guessed',
 }
 
+/** Under "Ask the Judge about", so a player looking for a missing card knows why it is missing. */
+const HELD_BACK = 'Three cards are held back for the final verdicts.'
+
 /** Scale for big cards: 3x where four fit in a row, otherwise 2x. */
 const bigScale = () => (Math.min(window.innerWidth, 720) >= 340 ? 3 : 2)
 
@@ -191,6 +194,7 @@ function mountJudge(screen: JudgeScreen): void {
                 'div',
                 null,
                 h('h2', { class: 'section-label' }, 'Ask the Judge about'),
+                h('p', { class: 'judge-held' }, HELD_BACK),
                 h(
                   'div',
                   { class: 'judge-table' },
@@ -199,7 +203,7 @@ function mountJudge(screen: JudgeScreen): void {
                   ),
                 ),
               )
-            : h('p', { class: 'muted' }, 'No cards left to ask about.'),
+            : h('div', null, h('p', { class: 'muted' }, 'No cards left to ask about.'), h('p', { class: 'judge-held' }, HELD_BACK)),
           h('button', { class: 'btn btn--wide judge-call', type: 'button', disabled: busy, onclick: () => simple({ type: 'call' }) }, 'Call it'),
         )
       case 'theory': {

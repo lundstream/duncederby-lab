@@ -92,6 +92,12 @@
   outline-offset: var(--u);
 }
 
+.judge-held {
+  margin: 0 0 calc(var(--u) * 3);
+  color: var(--c-text-muted);
+  line-height: var(--lh-small);
+}
+
 .judge-table {
   display: flex;
   flex-wrap: wrap;
