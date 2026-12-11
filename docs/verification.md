@@ -10,7 +10,7 @@ A second release on 2026-12-11 changed The Judge's Rule only (puzzle data, card 
 held-back line, the reason question before the reveal, the result, the useful card, the practice
 result, logging, statistics). The shell did not change. What was checked for it:
 
-- **Unit tests: 399 in 20 files, all passing.** New: the puzzle data is exactly the brief's; the
+- **Unit tests: 402 in 21 files, all passing.** New: the puzzle data is exactly the brief's; the
   existing verification tests pass for it; the shortest proofs are 1 (practice), 3, 2 and 2; no
   two scored days share a sequence of final verdicts (NO YES NO, YES NO NO, YES NO YES); the
   brief's cases exactly (day 1 with K, L, E: 8, 4, 2, 2 rules, "exactly two dots" and "at least
@@ -41,6 +41,23 @@ result, logging, statistics). The shell did not change. What was checked for it:
   fresh browser with a fresh anonymous id, at both sizes, through the day override; the real
   players' log and statistics were the same before and after.
 - **The scaffold test** still passes (a new experiment needs no shell change).
+- **Deployed**: pushed as one release; Portainer's polling rebuilt the stack at that commit
+  (unit tests included in the image build) and the container was healthy within the interval.
+- **The brief's three runs on the deployed site, through the server port: 121 of 121 checks**,
+  at 360 x 800 and 1366 x 768, six fresh identities in six fresh browsers, all through the day
+  override (test partition). Run 3 showed "You called after 3 cards. Only one rule still fit."
+  and "The Judge raises an eyebrow."; run 2's useful card was B with NO, "A card that would have
+  settled it"; run 1's practice showed "2 of 3 correct." and the miss sentence.
+- **The real players' data is unchanged**: the raw live log was byte for byte the same before the
+  push and after the runs (6 events, all visits before day 1), and the live statistics were the
+  same before and after the runs. (The statistics report itself differs from the previous
+  release's, because this release changed the Judge's tables.)
+- The first deployed run failed 6 of 121 checks on one browser message: Edge warns that it
+  ignores the Cross-Origin-Opener-Policy header on a plain-HTTP address that is not localhost.
+  That is about HTTP, not the page (the first deployment's check left it out too); the scripts now
+  leave out exactly that message. Its text quoted the page address with the token, so both browser
+  scripts now pass everything they print or write through a redactor (tested), and the local log
+  of that run was deleted.
 - Checked by eye in Edge at both sizes: the card colours in the piles and on the table, the
   practice result, the reason screen, the result with and without misses, the useful card, the
   statistics section (`.verify/flow-*`, `.verify/browser/`, `.verify/judge/`,

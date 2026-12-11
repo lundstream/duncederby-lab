@@ -20,6 +20,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { launch, sleep } from './lib/cdp.mjs'
 import * as J from './lib/judge-steps.mjs'
+import { pageErrors, redactor } from './lib/redact.mjs'
 
 const { DAYS, PRACTICE } = await import('../experiments/judge-rule/puzzles.server.ts')
 
@@ -34,9 +35,12 @@ fs.mkdirSync(outRoot, { recursive: true })
 
 const results = []
 let viewport = ''
+/** Everything printed or written goes through this: no token, no server address, no query strings. */
+const redact = redactor(base, token)
 const check = (name, ok, detail = '') => {
-  results.push({ viewport, name, ok: !!ok })
-  console.log(`${ok ? 'PASS' : 'FAIL'}  [${viewport}] ${name}${detail && !ok ? `  (${detail})` : ''}`)
+  const [n, d] = [redact(name), redact(detail)]
+  results.push({ viewport, name: n, ok: !!ok })
+  console.log(`${ok ? 'PASS' : 'FAIL'}  [${viewport}] ${n}${d && !ok ? `  (${d})` : ''}`)
 }
 
 /** The real players' data, as fingerprints: nothing here may change. */
@@ -161,7 +165,8 @@ for (const vp of VIEWPORTS) {
     check('three different anonymous ids, one per browser', new Set(ids).size === 3 && ids.every((id) => /^[0-9a-f]{32}$/.test(id ?? '')))
     for (const [i, p] of pages.entries()) {
       const other = p.requests.filter((u) => /^https?:/.test(u) && new URL(u).origin !== new URL(base).origin)
-      check(`run ${i + 1}: no requests to other hosts, no console errors`, other.length === 0 && p.errors.length === 0, `${other.length} requests, ${p.errors.slice(0, 2).join(' | ')}`)
+      const errors = pageErrors(p)
+      check(`run ${i + 1}: no requests to other hosts, no console errors`, other.length === 0 && errors.length === 0, `${other.length} requests, ${errors.slice(0, 2).join(' | ')}`)
     }
   } catch (e) {
     check('the runs finished without an exception', false, e.message)

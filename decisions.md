@@ -374,3 +374,9 @@ the experiment; the shell did not change.
   attempt per player per day stays exactly as it was.** The scripts never reuse or forge an id.
 - **The browser pass's summary no longer records the server's address**, so running it against
   the deployed site writes nothing about the server, not even to the git-ignored `.verify/`.
+- **Both browser scripts redact what they print and write (`scripts/lib/redact.mjs`): the token,
+  the address and every query string.** Browser messages quote the page's URL, and the day
+  override puts the token in the query; one such message was printed by the first deployed run.
+- **The console-error checks leave out one message only: the Cross-Origin-Opener-Policy header
+  being ignored on a plain-HTTP origin that is not localhost.** It describes the origin, not the
+  page; any other console message still fails the check.

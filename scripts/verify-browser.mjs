@@ -15,6 +15,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { launch, sleep } from './lib/cdp.mjs'
 import * as J from './lib/judge-steps.mjs'
+import { pageErrors, redactor } from './lib/redact.mjs'
 
 const { DAYS, PRACTICE } = await import('../experiments/judge-rule/puzzles.server.ts')
 const { PICTURE_DAYS } = await import('../experiments/think-alike/pictures.ts')
@@ -33,9 +34,12 @@ const PALETTE = new Set(Object.values(CHALKBOARD.colors))
 
 const results = []
 let viewport = ''
+/** Everything printed or written goes through this: no token, no server address, no query strings. */
+const redact = redactor(base, token)
 const check = (name, ok, detail = '') => {
-  results.push({ viewport, name, ok: !!ok, detail })
-  console.log(`${ok ? 'PASS' : 'FAIL'}  [${viewport}] ${name}${detail ? `  (${detail})` : ''}`)
+  const [n, d] = [redact(name), redact(detail)]
+  results.push({ viewport, name: n, ok: !!ok, detail: d })
+  console.log(`${ok ? 'PASS' : 'FAIL'}  [${viewport}] ${n}${d ? `  (${d})` : ''}`)
 }
 
 const VIEWPORTS = [
@@ -360,7 +364,7 @@ for (const vp of VIEWPORTS) {
     for (const p of all) {
       const third = p.page.requests.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin)
       check(`${p.name}: no requests to other hosts`, third.length === 0, third.slice(0, 3).join(', '))
-      check(`${p.name}: no console errors`, p.page.errors.length === 0, p.page.errors.slice(0, 3).join(' | '))
+      check(`${p.name}: no console errors`, pageErrors(p.page).length === 0, pageErrors(p.page).slice(0, 3).join(' | '))
     }
   } catch (e) {
     check('the run finished without an exception', false, e.message)

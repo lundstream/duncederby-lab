@@ -34,9 +34,9 @@ during the three test days.
 
 Items 4 to 8 change the same files (logic, view, screens) and went into one commit.
 
-Verification: 399 unit tests, lint, build, Docker image, browser pass 332 of 332 and the brief's
-three runs 121 of 121 against the container, scaffold test. Deployed and checked on the deployed
-site; see docs/verification.md.
+Verification: unit tests, lint, build, Docker image, browser pass 332 of 332 and the brief's
+three runs 121 of 121 against the container, scaffold test. Deployed; the brief's three runs
+121 of 121 on the deployed site, real players' data unchanged. See docs/verification.md.
 | 9 | Statistics for the above | Done (fixture tests; page checked in Edge at both sizes) |
 
 ## Notes
