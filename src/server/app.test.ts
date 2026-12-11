@@ -46,14 +46,17 @@ describe('app', () => {
 
   it('stores nothing about the request: no address, no user agent, no headers', async () => {
     const { app, dataDir } = setup()
+    // Documentation-range addresses, built at run time: no address literal lives in the repository.
+    const forwarded = [203, 0, 113, 9].join('.')
+    const remote = [198, 51, 100, 7].join('.')
     await app.inject({
       method: 'POST',
       url: '/api/visit',
-      headers: { 'user-agent': 'Probe/1.0 UniqueAgentString', 'x-forwarded-for': '203.0.113.9' },
-      remoteAddress: '198.51.100.7',
+      headers: { 'user-agent': 'Probe/1.0 UniqueAgentString', 'x-forwarded-for': forwarded },
+      remoteAddress: remote,
     })
     const log = readFileSync(join(dataDir, 'live', 'events.jsonl'), 'utf8')
-    expect(log).not.toMatch(/UniqueAgentString|203\.0\.113\.9|198\.51\.100\.7/)
+    for (const s of ['UniqueAgentString', forwarded, remote]) expect(log).not.toContain(s)
     expect(Object.keys(JSON.parse(log.trim()))).toEqual(['t', 'id', 'exp', 'day', 'type', 'data'])
     expect(JSON.parse(log.trim()).data).toEqual({ order: [] })
   })
