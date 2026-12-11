@@ -9,7 +9,7 @@ import { cleanEventData, clipText, RateLimiter } from './limits.ts'
 import { Store } from './store.ts'
 
 const dirs: string[] = []
-export function tempDir(): string {
+function tempDir(): string {
   const d = mkdtempSync(join(tmpdir(), 'lab-test-'))
   dirs.push(d)
   return d

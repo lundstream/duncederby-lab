@@ -15,9 +15,7 @@ export class HttpError extends Error {
   }
 }
 
-export interface Logger {
-  (exp: string | null, type: string, data?: Record<string, unknown>): void
-}
+export type Logger = (exp: string | null, type: string, data?: Record<string, unknown>) => void
 
 /** Returns the day's attempt, creating it (and logging attempt-started) if there is none. */
 export function startOrGet(
