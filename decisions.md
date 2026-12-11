@@ -261,3 +261,23 @@ entry point, `index.ts`, and no routes of its own.
 - **The tally logic (winners, ties) stays in the vote experiment**, not a shell "poll" helper.
 - **The browser verification script plays the two real experiments by name.** It is verification
   tooling outside the shell; new experiments are covered by the scaffold test instead.
+
+## Docker and verification
+
+- **One image: Node 22 on Alpine runs the server's TypeScript directly; the build stage runs
+  `npm test` and `npm run build`.** A failing test never produces an image, so a Git push that
+  breaks a test leaves the running stack as it was.
+- **The runtime image has production dependencies only, no test files, runs as the `node` user
+  and keeps data in `/data` (the named volume `lab-data`).**
+- **A healthcheck on `/healthz` with busybox `wget`**, as on the landing page.
+- **`LAB_START_DATE` defaults to empty in Compose, which means "today" in the server.** A stack
+  that forgets the variable starts the test at once instead of failing; the stack for this test
+  sets it.
+- **The browser pass runs against the Docker container, through the day override, so it uses the
+  production build and never touches real players' data.** Tally counts are checked against the
+  test partition's earlier votes (read from the statistics API first), so the pass can be
+  repeated on the same server.
+- **Three players in three browser profiles; one with normal motion (the reveal animation), two
+  with reduced motion (fast, and covers the reduced-motion path).**
+- **The Judge is drawn at 3x from 720 px wide.** At 2x he looked small next to the cards on a
+  desktop screen.

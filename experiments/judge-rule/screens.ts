@@ -155,7 +155,7 @@ function mountJudge(screen: JudgeScreen): void {
     return h(
       'section',
       { class: 'judge-bench', 'aria-live': 'polite' },
-      judgeCanvas(2),
+      judgeCanvas(window.innerWidth >= 720 ? 3 : 2),
       h('div', { class: 'judge-bench__side' }, ruling, caption ? h('p', { class: 'judge-caption' }, caption) : null),
     )
   }

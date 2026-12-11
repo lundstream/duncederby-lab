@@ -1,0 +1,36 @@
+# Dunce Derby lab. Builds the image from this repository, so it can run as a Git-based Portainer
+# stack. Data is appended to JSONL files in the named volume lab-data.
+#
+# Stack environment variables (set them in the stack, never in this file):
+#   LAB_PORT         host port (default 8091)
+#   LAB_START_DATE   day 1 of the test, YYYY-MM-DD (default: the day the container starts)
+#   LAB_DAYS         number of test days (default 3)
+#   LAB_TIMEZONE     time zone of the test days (default Europe/Stockholm)
+#   LAB_ADMIN_TOKEN  protects the statistics page and the day override (no default)
+services:
+  lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: duncederby-lab:latest
+    # The image is built here, never pulled: Portainer's Git polling pulls before redeploying.
+    pull_policy: build
+    ports:
+      - "${LAB_PORT:-8091}:8091"
+    environment:
+      LAB_START_DATE: ${LAB_START_DATE:-}
+      LAB_DAYS: ${LAB_DAYS:-3}
+      LAB_TIMEZONE: ${LAB_TIMEZONE:-Europe/Stockholm}
+      LAB_ADMIN_TOKEN: ${LAB_ADMIN_TOKEN:-}
+    volumes:
+      - lab-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8091/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  lab-data:
