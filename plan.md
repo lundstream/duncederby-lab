@@ -26,11 +26,13 @@ during the three test days.
 | 1 | Puzzle data: day 2 in a new order, new cards for day 3; shortest-proof and no-repeated-verdicts tests | Done (shortest proofs 1, 3, 2, 2; all verification tests pass) |
 | 2 | Striped shapes yellow with dark stripes, plain shapes solid blue | Done (contact sheet reviewed at pile and table size) |
 | 3 | "Three cards are held back for the final verdicts." under "Ask the Judge about" | Done (on the first screen at 360 x 800; browser check added) |
-| 4 | The reason question after the predictions are locked and before anything is revealed, with "See result" | |
-| 5 | The new result screen: count, misses, theory, rule, rules still fitting, the Judge's line, share line | |
-| 6 | "Show a useful card" | |
-| 7 | The practice result: count, misses, rule, rules still fitting, "Play today's puzzle"; practice funnel events | |
-| 8 | Log the consistent rules and the shortest proof at every call | |
+| 4 | The reason question after the predictions are locked and before anything is revealed, with "See result" | Done (server withholds everything until the question is answered or skipped; tested) |
+| 5 | The new result screen: count, misses, theory, rule, rules still fitting, the Judge's line, share line | Done (wording in `text.ts`, tested as shown) |
+| 6 | "Show a useful card" | Done (the brief's day 1 and day 3 cases are unit tests) |
+| 7 | The practice result: count, misses, rule, rules still fitting, "Play today's puzzle"; practice funnel events | Done (the brief's practice case is a unit test) |
+| 8 | Log the consistent rules and the shortest proof at every call | Done (in `call-pressed`; never in a view) |
+
+Items 4 to 8 change the same files (logic, view, screens) and went into one commit.
 | 9 | Statistics for the above | |
 
 ## Notes

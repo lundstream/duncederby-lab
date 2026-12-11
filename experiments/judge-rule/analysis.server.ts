@@ -73,12 +73,3 @@ export function usefulCard(p: Puzzle, asked: ReadonlyArray<{ card: string; yes: 
   const left = consistent.filter((r) => v(r, best.card) === yes)
   return { card: best.card, yes, rival: ruleWords(best.separated[0]!), settles: left.length === 1 }
 }
-
-/** "This striped triangle has three dots. 'At least two dots' would approve it. The Judge rejected it." */
-export function usefulSentence(u: Pick<UsefulCard, 'card' | 'yes' | 'rival'>): string {
-  const c = cardById(u.card)
-  const dots = `${['one', 'two', 'three'][c.dots - 1]} ${c.dots === 1 ? 'dot' : 'dots'}`
-  const rival = u.rival.charAt(0).toUpperCase() + u.rival.slice(1)
-  const rivalSays = u.yes ? 'would reject it' : 'would approve it'
-  return `This ${c.pattern} ${c.shape} has ${dots}. '${rival}' ${rivalSays}. The Judge ${u.yes ? 'approved' : 'rejected'} it.`
-}

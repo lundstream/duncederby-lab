@@ -7,6 +7,7 @@ import { judgeCanvas, pixelCanvas } from '../../src/client/kit/pixels.ts'
 import type { PlayContext, Screens } from '../../src/shared/contract.ts'
 import { cardGrid } from './card-art.ts'
 import { type Card, cardLabel } from './cards.ts'
+import { resultText, usefulSentence, usefulTitle } from './text.ts'
 import type { JudgeView, Reason, RunView } from './view.ts'
 import './style.css'
 
@@ -70,11 +71,8 @@ function mountJudge(screen: JudgeScreen): void {
     render()
   }
 
-  async function predict() {
-    const answers = predictions.map((p) => p === true)
-    const next = await send({ type: 'predict', answers })
-    if (!next) return render()
-    view = next
+  /** The verdicts one by one beside the Judge, then the result. */
+  async function revealVerdicts() {
     lastRuling = null
     reveal = 0
     render()
@@ -88,22 +86,27 @@ function mountJudge(screen: JudgeScreen): void {
     await sleep(reducedMotion() ? 0 : 700)
     reveal = null
     render()
-    document.querySelector<HTMLElement>('.judge-result')?.focus({ preventScroll: true })
+    document.querySelector<HTMLElement>('.judge-headline')?.focus({ preventScroll: true })
   }
 
-  async function simple(input: unknown) {
+  /** Sends an action; when it finishes the run (practice predictions, or the reason step), reveals. */
+  async function simple(input: { type: string; [key: string]: unknown }) {
+    const before = run()?.phase
     const next = await send(input)
     if (next) {
       view = next
       lastRuling = null
-      if ((input as { type: string }).type === 'continue') {
+      if (input.type === 'continue') {
         predictions = [null, null, null]
         theoryDraft = ''
       }
     }
+    if (next && before !== 'done' && run()?.phase === 'done') return revealVerdicts()
     render()
-    if ((input as { type: string }).type === 'continue') window.scrollTo({ top: 0 })
+    if (input.type === 'continue') window.scrollTo({ top: 0 })
   }
+
+  const predict = () => simple({ type: 'predict', answers: predictions.map((p) => p === true) })
 
   function render(): void {
     const r = run()
@@ -240,9 +243,11 @@ function mountJudge(screen: JudgeScreen): void {
           h(
             'button',
             { class: 'btn btn--wide', type: 'button', disabled: busy || predictions.some((p) => p === null), onclick: predict },
-            'Show the verdicts',
+            r.kind === 'practice' ? 'Show the verdicts' : 'Lock my answers',
           ),
         )
+      case 'reason':
+        return reasonSection()
       case 'done':
         return done(r)
     }
@@ -281,40 +286,62 @@ function mountJudge(screen: JudgeScreen): void {
     )
   }
 
+  /** Scored puzzles, after the predictions are locked and before anything is revealed. */
+  function reasonSection(): HTMLElement {
+    return h(
+      'section',
+      { class: 'judge-phase stack judge-reason' },
+      h('p', { class: 'muted' }, 'Your answers are locked.'),
+      h('h2', { class: 'lead' }, 'Why did you call it when you did?'),
+      ...(Object.keys(REASON_TEXT) as Reason[]).map((k) =>
+        h('button', { class: 'btn btn--secondary btn--wide', type: 'button', disabled: busy, onclick: () => simple({ type: 'reason', reason: k }) }, REASON_TEXT[k]),
+      ),
+      h('button', { class: 'btn btn--quiet btn--wide', type: 'button', disabled: busy, onclick: () => simple({ type: 'see-result' }) }, 'See result'),
+    )
+  }
+
+  function usefulSection(r: RunView): HTMLElement | null {
+    const u = r.useful
+    if (u) {
+      return h(
+        'section',
+        { class: 'panel judge-useful stack' },
+        h('h3', { class: 'judge-useful__title' }, usefulTitle(u)),
+        h('div', { class: 'judge-ruling' }, cardArt(u.card, bigScale()), stamp(u.yes, false)),
+        h('p', null, usefulSentence(u)),
+      )
+    }
+    if (!r.usefulAvailable) return null
+    return h('button', { class: 'btn btn--secondary btn--wide judge-useful-button', type: 'button', disabled: busy, onclick: () => simple({ type: 'useful-card' }) }, 'Show a useful card')
+  }
+
   function done(r: RunView): HTMLElement {
     const finals = h('div', { class: 'judge-finals' }, ...r.finals!.map((c, i) => finalCard(c, i, r)))
     if (reveal !== null) return h('section', { class: 'judge-phase stack' }, h('h2', { class: 'lead' }, 'The verdicts'), finals)
+    const t = resultText(r)
+    if (!t) return h('p', null, 'Nothing to show.')
     const practice = r.kind === 'practice'
-    const n = r.asked.length
-    const result = h(
-      'div',
-      { class: 'panel judge-result stack', tabindex: -1 },
-      h('p', { class: 'lead' }, `The rule: ${r.rule}.`),
-      h('p', { class: 'judge-result__outcome' }, h('span', { class: `badge ${r.solved ? 'badge--success' : 'badge--danger'}` }, r.solved ? 'Solved' : 'Not solved')),
-      h('p', { class: 'lead' }, `Called it after ${n} ${n === 1 ? 'card' : 'cards'}.`),
-      h('p', { class: 'muted' }, 'The Judge is not impressed.'),
+    return h(
+      'section',
+      { class: 'judge-phase stack' },
+      h('h2', { class: 'judge-headline', tabindex: -1 }, t.headline),
+      finals,
+      t.misses.length ? h('div', { class: 'judge-misses stack' }, ...t.misses.map((m) => h('p', null, m))) : null,
+      h(
+        'div',
+        { class: 'panel judge-result stack' },
+        t.theory ? h('p', { class: 'judge-result__theory' }, t.theory) : null,
+        h('p', { class: 'lead' }, t.rule),
+        h('p', null, t.called ? `${t.called} ${t.fit}` : t.fit),
+        t.judge ? h('p', { class: 'muted' }, t.judge) : null,
+      ),
+      practice
+        ? h('button', { class: 'btn btn--wide', type: 'button', disabled: busy, onclick: () => simple({ type: 'continue' }) }, "Play today's puzzle")
+        : view.share
+          ? screen.shareBox(view.share)
+          : null,
+      practice ? null : usefulSection(r),
     )
-    const after: Array<HTMLElement | null> = []
-    if (practice) {
-      after.push(
-        h('p', null, "That was the practice. Now today's puzzle, which counts."),
-        h('button', { class: 'btn btn--wide', type: 'button', disabled: busy, onclick: () => simple({ type: 'continue' }) }, "Start today's puzzle"),
-      )
-    } else if (!view.reason) {
-      after.push(
-        h(
-          'section',
-          { class: 'stack judge-reason' },
-          h('h2', { class: 'lead' }, 'Why did you call it when you did?'),
-          ...(Object.keys(REASON_TEXT) as Reason[]).map((k) =>
-            h('button', { class: 'btn btn--secondary btn--wide', type: 'button', disabled: busy, onclick: () => simple({ type: 'reason', reason: k }) }, REASON_TEXT[k]),
-          ),
-        ),
-      )
-    } else {
-      after.push(h('p', { class: 'muted' }, `You said: ${REASON_TEXT[view.reason]}. Thank you.`), view.share ? screen.shareBox(view.share) : null)
-    }
-    return h('section', { class: 'judge-phase stack' }, h('h2', { class: 'lead' }, 'The verdicts'), finals, result, ...after)
   }
 
   render()

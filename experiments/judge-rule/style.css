@@ -202,12 +202,36 @@
   margin: var(--u) 0;
 }
 
-.judge-result {
-  margin-top: calc(var(--u) * 6);
+.judge-headline {
+  margin: calc(var(--u) * 2) 0 0;
 }
 
-.judge-result:focus {
+.judge-headline:focus {
   outline: none;
+}
+
+.judge-misses p {
+  text-wrap: pretty;
+}
+
+.judge-result {
+  margin-top: calc(var(--u) * 2);
+}
+
+.judge-result__theory {
+  color: var(--c-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.judge-useful__title {
+  margin: 0;
+  color: var(--c-primary);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.judge-reason .btn--quiet {
+  margin-top: calc(var(--u) * 2);
 }
 
 .judge-error {

@@ -41,3 +41,13 @@ export function cardById(id: string): Card {
 export function cardLabel(c: Card): string {
   return `${c.pattern} ${c.shape}, ${c.dots} ${c.dots === 1 ? 'dot' : 'dots'}`
 }
+
+/** "one dot", "two dots", "three dots" */
+export function dotsWords(dots: Dots): string {
+  return `${['one', 'two', 'three'][dots - 1]} ${dots === 1 ? 'dot' : 'dots'}`
+}
+
+/** A card in a sentence: "striped triangle with one dot". */
+export function cardPhrase(c: Card): string {
+  return `${c.pattern} ${c.shape} with ${dotsWords(c.dots)}`
+}

@@ -91,16 +91,16 @@ added to their area.
   question and no share line.** It teaches the whole flow; it does not count. Its events carry
   `practice: true`.
 - **The server rules on every card and keeps the rule, the final cards and their verdicts until
-  their moment.** The browser receives the final cards only after the theory step and the verdicts
-  and the rule only after the predictions. Puzzle data lives in a `*.server.ts` file.
+  their moment.** The browser receives the final cards only after the theory step, and the
+  verdicts and the rule only after the reason question (changed before the first player, see the
+  last section). Puzzle data lives in a `*.server.ts` file.
 - **Times are measured on the server** (time since the previous action, time per puzzle from
   the moment the puzzle was shown to the predictions).
-- **The attempt is finished when the predictions are judged.** The reason question and the share
-  line come after the result and are accepted once each on a finished attempt.
-- **The result says "Solved" or "Not solved", "Called it after N cards", and in both cases "The
-  Judge is not impressed."** He is never impressed.
-- **The share line for a wrong call is "The Judge's Rule, day 3: wrong call after 4 cards."**
-  The brief gives the solved form only; a test checks that no line contains a rule word.
+- **The attempt is finished when the predictions are locked.** (First "judged"; the moment is the
+  same, the reveal now waits for the reason question.)
+- The first result screen ("Solved" or "Not solved", "Called it after N cards", "The Judge is not
+  impressed." in every case) and the share lines "called it after" / "wrong call after" were
+  replaced before the first player; see the last section.
 - **The rules panel ("The secret rule") is open by default and can be closed.** Shortened so the
   Judge, both piles and the first row of cards fit the first screen at 360 x 800.
 - **Card art: 22 x 30 cream cards, a 14 x 14 shape, one to three 4 x 4 dots.** Drawn from the
@@ -316,3 +316,39 @@ the experiment; the shell did not change.
   blue (`secondary`).** The stripes start and end with a yellow band inside the outline, so the
   bottom of a striped square does not read as a thick border. Either colour or stripes alone tell
   the two apart; the rules panel still says "striped" and "plain".
+- **"Three cards are held back for the final verdicts." also shows when no cards are left to ask
+  about**, under "No cards left to ask about.": that is when a player is most likely to wonder.
+- **A scored run has a fifth phase, `reason`, between `predict` and `done`.** The server withholds
+  everything derived from the answers (verdicts, count, rule, rules still fitting, the Judge's
+  line, the share line, the useful card) until the reason is answered or skipped, so nothing can
+  leak through the network either, and a reload at the question shows the question again.
+- **The attempt is still finished when the predictions are locked, before the reason question.**
+  The outcome is fixed then; a player who closes the tab at the question still counts as
+  finished, and the home screen says "Done".
+- **The predict button says "Lock my answers" in a scored puzzle and "Show the verdicts" in the
+  practice.** In a scored puzzle the verdicts do not come next, so the old label would mislead.
+- **The reason screen says "Your answers are locked." above the question; "See result" is a quiet
+  button under the three answers.** Answers are logged as `reason`, skips as `reason-skipped`,
+  both with the number of rules still fitting.
+- **The result keeps the three final cards with "You said ..." beside the Judge's stamp and a
+  Right/Wrong badge, under the headline**, and the reveal animation still runs, now after the
+  reason step. The count headline is the size of a section heading.
+- **All result wording is built in one browser-safe module (`text.ts`) from the server's view.**
+  The screen shows exactly those lines and the tests read them, so the brief's sentences are tested
+  as players see them. The theory is shown as text, never as HTML.
+- **"You called after N cards." and the rules still fitting share one paragraph.** They are one
+  thought: how much evidence there was at the call.
+- **The useful card's sentence names the first rival (in the order of the rule list: single
+  conditions first) among those the chosen card rules out.** The simplest rival is the easiest to
+  recognise. Pressing the button again shows the same card and logs nothing.
+- **The useful card appears after the share line.** It is extra, on request; the brief's result
+  order ends with the share line.
+- **The practice result has no theory echo, no "You called after", no Judge's line and no extra
+  sentence before "Play today's puzzle".** The brief lists what it shows "and nothing more"; the
+  badge at the top already says the practice does not count.
+- **`first-puzzle-started` is logged with `puzzle-started` when no earlier attempt of the player
+  has a scored puzzle**, so it is right also for a player who finished the practice one day and
+  came back for the puzzle on another.
+- **`call-pressed` carries `consistent` and `shortestProof`; `practice-finished`,
+  `puzzle-finished` and the attempt's result carry `correct` and `consistent`.** The shortest proof
+  is never in a view.
