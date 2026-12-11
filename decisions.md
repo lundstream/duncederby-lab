@@ -103,9 +103,9 @@ added to their area.
   The brief gives the solved form only; a test checks that no line contains a rule word.
 - **The rules panel ("The secret rule") is open by default and can be closed.** Shortened so the
   Judge, both piles and the first row of cards fit the first screen at 360 x 800.
-- **Card art: 22 x 30 cream cards, a 14 x 14 shape in blue chalk, solid or in 2-pixel stripes,
-  one to three 4 x 4 dots.** Drawn from the card data, so art and rules cannot disagree; cards to
-  ask about at 3x, piles at 2x.
+- **Card art: 22 x 30 cream cards, a 14 x 14 shape, one to three 4 x 4 dots.** Drawn from the
+  card data, so art and rules cannot disagree; cards to ask about at 3x, piles at 2x. The colours
+  of the shapes changed before the first player (see the last section).
 - **The verdicts are revealed one every 1.1 s, each as a stamp beside the Judge**; with reduced
   motion they appear together after a short hold. Only the Judge's stamp "lands" (2x, then 1x).
 - **If the test day changes in the middle of a puzzle, the next action is refused (409) and the
@@ -300,3 +300,19 @@ entry point, `index.ts`, and no routes of its own.
 - **The deployed site was checked through the day override (test partition)**, plus one normal
   visit per screen size to see "Opens soon."; those two visits are in the real log as players
   seen before day 1, which the statistics count separately.
+
+## The Judge's Rule, changes before the first player
+
+A second brief changed the Judge's Rule before the first real player. Everything below is inside
+the experiment; the shell did not change.
+
+- **The puzzle data is the brief's, checked by a test that compares it field by field.** Day 2
+  keeps its cards in a new final order, day 3 has new sets, so the three days no longer share the
+  final verdicts NO, YES, NO. A test checks that no two scored days share a sequence.
+- **Consistent rules and the shortest proof are computed in `analysis.server.ts`, by brute
+  force.** 28 rules and at most 7 investigation cards (128 subsets) make this instant, and a
+  computed answer cannot drift from the data.
+- **Striped shapes are yellow (`primary`) with 2-pixel dark stripes (`outline`), plain shapes solid
+  blue (`secondary`).** The stripes start and end with a yellow band inside the outline, so the
+  bottom of a striped square does not read as a thick border. Either colour or stripes alone tell
+  the two apart; the rules panel still says "striped" and "plain".

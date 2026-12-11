@@ -24,7 +24,7 @@ during the three test days.
 | # | Item | Status |
 |---|------|--------|
 | 1 | Puzzle data: day 2 in a new order, new cards for day 3; shortest-proof and no-repeated-verdicts tests | Done (shortest proofs 1, 3, 2, 2; all verification tests pass) |
-| 2 | Striped shapes yellow with dark stripes, plain shapes solid blue | |
+| 2 | Striped shapes yellow with dark stripes, plain shapes solid blue | Done (contact sheet reviewed at pile and table size) |
 | 3 | "Three cards are held back for the final verdicts." under "Ask the Judge about" | |
 | 4 | The reason question after the predictions are locked and before anything is revealed, with "See result" | |
 | 5 | The new result screen: count, misses, theory, rule, rules still fitting, the Judge's line, share line | |

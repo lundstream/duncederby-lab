@@ -1,6 +1,8 @@
 /**
  * The cards as pixel art, 22 x 30 virtual pixels: a cream card with a notched outline, the shape
- * (14 x 14) in blue chalk, solid or in 2-pixel stripes, and one to three dots below it.
+ * (14 x 14) and one to three dots below it. The two patterns differ in colour and in stripes, so
+ * either is enough to tell them apart: a plain shape is solid blue (`secondary`), a striped shape
+ * is yellow (`primary`) with 2-pixel dark stripes (`outline`), a yellow band at its top and bottom.
  * Drawn from the card's properties, so the art and the rules can never disagree.
  */
 import { emptyGrid, type PixelGrid, setPixel } from '../../src/profile/grid.ts'
@@ -47,7 +49,7 @@ export function cardGrid(card: Card): PixelGrid {
       const edge = !inShape(card, x - 1, y) || !inShape(card, x + 1, y) || !inShape(card, x, y - 1) || !inShape(card, x, y + 1)
       if (edge) setPixel(g, x, y, 'outline')
       else if (card.pattern === 'plain') setPixel(g, x, y, 'secondary')
-      else setPixel(g, x, y, Math.floor((y - SHAPE_TOP - 1) / 2) % 2 === 0 ? 'secondary' : 'paper')
+      else setPixel(g, x, y, Math.floor((y - SHAPE_TOP) / 2) % 2 === 0 ? 'primary' : 'outline')
     }
   }
   for (const left of DOT_X[card.dots]) {

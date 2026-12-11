@@ -8,7 +8,22 @@ describe('card art', () => {
     for (const c of Object.values(CARDS)) {
       const g = cardGrid(c)
       expect([g.width, g.height]).toEqual([CARD_W, CARD_H])
-      for (const color of colorsUsed(g)) expect(['outline', 'paper', 'secondary']).toContain(color)
+      for (const color of colorsUsed(g)) expect(['outline', 'paper', 'primary', 'secondary']).toContain(color)
+    }
+  })
+
+  it('tells the patterns apart by colour: striped is yellow (primary), plain is solid blue (secondary)', () => {
+    for (const c of Object.values(CARDS)) {
+      const colors = colorsUsed(cardGrid(c))
+      if (c.pattern === 'striped') {
+        expect(colors, c.id).toContain('primary')
+        expect(colors, c.id).not.toContain('secondary')
+      } else {
+        expect(colors, c.id).toContain('secondary')
+        expect(colors, c.id).not.toContain('primary')
+      }
+      expect(colors, c.id).not.toContain('success') // never red against green
+      expect(colors, c.id).not.toContain('danger')
     }
   })
 
@@ -23,9 +38,13 @@ describe('card art', () => {
     }
   })
 
-  it('shows stripes only on striped cards', () => {
-    const interiorPaperRows = (id: string) => gridToRows(cardGrid(CARDS[id]!)).slice(6, 16).filter((r) => r.slice(8, 14) === 'pppppp').length
-    expect(interiorPaperRows('E')).toBeGreaterThan(0) // striped square
-    expect(interiorPaperRows('F')).toBe(0) // plain square
+  it('keeps dark stripes and the outline on striped shapes, and plain shapes in one solid colour', () => {
+    // The middle of each square, rows 5 to 16: stripes alternate, plain stays one colour.
+    const middle = (id: string) => gridToRows(cardGrid(CARDS[id]!)).slice(5, 17).map((r) => r.slice(10, 12))
+    const striped = middle('E')
+    expect(new Set(striped).size).toBe(2)
+    expect(striped[0]).toBe(striped.at(-1)) // a yellow band at the top and the bottom, inside the outline
+    expect(striped.filter((r, i) => i > 0 && r !== striped[i - 1]).length).toBeGreaterThanOrEqual(5)
+    expect(new Set(middle('F')).size).toBe(1)
   })
 })
